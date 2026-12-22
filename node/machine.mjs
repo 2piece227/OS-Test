@@ -45,6 +45,25 @@ export class Machine {
     }
     return { entry: u64(24), symbols };
   }
+  /**
+   * Standard boot layout: firmware at the start of RAM, kernel 2 MB above it,
+   * initrd and device tree at the top.
+   */
+  boot({ firmware, kernel, initrd, args = '' }) {
+    this.load(RAM_BASE, firmware);
+    if (kernel) this.load(RAM_BASE + 0x200000, kernel);
+    const top = RAM_BASE + this.x.ram_size();
+    const dtb = top - 0x10000;
+    let rd = 0;
+    if (initrd) {
+      rd = (dtb - initrd.length) & ~0xfff;
+      rd >>>= 0;
+      this.load(rd, initrd);
+    }
+    const a = Buffer.from(args);
+    new Uint8Array(this.x.memory.buffer, this.x.scratch(a.length), a.length).set(a);
+    return this.x.boot(BigInt(RAM_BASE), BigInt(dtb), a.length, BigInt(rd), BigInt(initrd?.length ?? 0));
+  }
   uartOut() {
     const n = this.x.uart_out_len();
     if (!n) return '';

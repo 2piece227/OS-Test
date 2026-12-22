@@ -1,0 +1,45 @@
+$ node tests/bare.mjs   # emulator.wasm
+bare-metal device tests
+ok   mtime advances
+ok   time CSR follows mtime
+ok   no early timer interrupt
+ok   machine timer interrupt
+ok   machine software interrupt
+ok   wfi wakes on timer
+ok   ecall from S goes to M
+ok   illegal instruction delegated to S
+ok   load access fault, stval
+ok   supervisor software interrupt
+ok   stimecmp (Sstc) interrupt
+ok   PLIC threshold masks
+ok   UART transmit interrupt via PLIC
+ok   claimed source is not handed out twice
+ok   reading IIR clears the interrupt
+send x
+ok   UART receive interrupt
+ok   receiver empty again
+ALL PASSED 0
+bare: pass
+exit=0
+
+$ qemu-system-riscv64 -M virt ... -kernel devices.elf   # same ELF, for comparison
+bare-metal device tests
+ok   mtime advances
+ok   time CSR follows mtime
+ok   no early timer interrupt
+ok   machine timer interrupt
+ok   machine software interrupt
+ok   wfi wakes on timer
+ok   ecall from S goes to M
+ok   illegal instruction delegated to S
+ok   load access fault, stval
+ok   supervisor software interrupt
+ok   stimecmp (Sstc) interrupt
+ok   PLIC threshold masks
+ok   UART transmit interrupt via PLIC
+ok   claimed source is not handed out twice
+ok   reading IIR clears the interrupt
+send x
+ok   UART receive interrupt
+ok   receiver empty again
+ALL PASSED 0

@@ -1,0 +1,17 @@
+$ node tests/riscv-tests.mjs
+rv64ui-p   55/55
+rv64ui-v   55/55
+rv64um-p   13/13
+rv64um-v   13/13
+rv64ua-p   19/19
+rv64ua-v   19/19
+rv64uf-p   11/11
+rv64uf-v   11/11
+rv64ud-p   12/12
+rv64ud-v   12/12
+rv64uc-p   1/1
+rv64uc-v   1/1
+rv64mi-p   17/17
+rv64si-p   7/7
+total 246/246 passed
+exit=0

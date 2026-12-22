@@ -94,3 +94,32 @@ pub extern "C" fn uart_out_len() -> usize {
 pub extern "C" fn uart_out_clear() {
     m().dev.uart.tx.clear();
 }
+
+/// Scratch memory for passing bytes from JS; valid until the next call.
+static mut SCRATCH: Vec<u8> = Vec::new();
+#[no_mangle]
+pub extern "C" fn scratch(len: usize) -> *mut u8 {
+    unsafe {
+        let s = &mut *std::ptr::addr_of_mut!(SCRATCH);
+        s.clear();
+        s.resize(len, 0);
+        s.as_mut_ptr()
+    }
+}
+/// Writes the device tree to guest memory at `addr` and points the CPU at the
+/// firmware. The boot arguments are the first `args_len` scratch bytes.
+#[no_mangle]
+pub extern "C" fn boot(entry: u64, dtb_addr: u64, args_len: usize, initrd: u64, initrd_len: u64) -> u32 {
+    let m = m();
+    let args = unsafe { &(&*std::ptr::addr_of!(SCRATCH))[..args_len] };
+    let args = String::from_utf8_lossy(args);
+    let rd = if initrd_len > 0 { Some((initrd, initrd + initrd_len)) } else { None };
+    let dtb = crate::fdt::build(m.ram_size as u64, &args, rd);
+    if !m.dma_write(dtb_addr, &dtb) {
+        return 0;
+    }
+    m.pc = entry;
+    m.x[10] = 0; // hart id
+    m.x[11] = dtb_addr;
+    dtb.len() as u32
+}

@@ -3,6 +3,7 @@
 pub mod decode;
 pub mod devices;
 pub mod exec;
+pub mod fdt;
 pub mod fpu;
 pub mod machine;
 pub mod mmu;

@@ -13,6 +13,11 @@ pub const CLINT: u64 = 0x0200_0000;
 pub const PLIC: u64 = 0x0c00_0000;
 pub const UART: u64 = 0x1000_0000;
 
+pub const VIRTIO: u64 = 0x1000_1000;
+pub const VIRTIO_SLOTS: usize = 5;
+
+/// slot n uses IRQ_VIRTIO + n
+pub const IRQ_VIRTIO: u32 = 1;
 pub const IRQ_UART: u32 = 10;
 pub const IRQ_RTC: u32 = 11;
 
