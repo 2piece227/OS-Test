@@ -24,7 +24,7 @@
 | riscv-tests `d11abcf` | 받아짐 | 이 커밋으로 고정 |
 | RISC-V gcc, QEMU, dtc (우분투 apt) | 설치 후보 있음 | 테스트 빌드와 대조 실험에 사용 |
 | Rust 1.97, Node 22.24, Chromium | 설치되어 있음 | wasm 타깃만 추가 |
-| **Buildroot 패키지 소스** (sources.buildroot.net, cdn.kernel.org 등) | **네트워크 정책에 막힘** | **허용되지 않으면 3단계의 커널/rootfs 빌드 불가**. 1~2단계는 영향 없음 |
+| Buildroot 패키지 소스 | 처음엔 막혀 있었으나 허용받음. 커널, 툴체인, X, Fluxbox, Dillo의 소스 주소가 응답함을 확인 | `sources.buildroot.net`을 1순위 다운로드 주소로 지정. GNU 공식 미러는 응답하지 않아 쓰지 않음 |
 | GTK2 | Buildroot 2026.11에 없음 | GTK2 기반 경량 데스크톱은 불가 |
 | PCManFM | GTK3 + OpenGL + 호스트 Rust 필요 | 에뮬레이터에는 무거워서 제외 |
 | Fluxbox | X11과 C++만 필요 | 데스크톱 후보로 채택 |
@@ -160,7 +160,7 @@ PLAN.md  PROGRESS.md  NOTES.md
 
 | 위험 | 대응 |
 |---|---|
-| 패키지 소스 호스트가 막혀 있음 | 환경 설정에서 허용 필요. 안 되면 3단계에서 멈추고 보고하며, 다른 배포판 이미지로 몰래 대체하지 않음 |
+| 일부 패키지 소스가 받아지지 않음 | 전체 목록은 아직 받아 보지 않음. 3단계 시작 때 `make source`로 한꺼번에 확인. 막히면 보고하고, 다른 배포판 이미지로 몰래 대체하지 않음 |
 | 데스크톱이 느려서 쓰기 어려움 | 3단계부터 MIPS를 기록해 일찍 파악하고, 6단계에서 JIT 적용 |
 | 부팅이 중간에 멈춤 | 같은 이미지를 QEMU와 비교, 명령 추적, `earlycon` |
 | FPU 미세 오차 | 소프트 FPU를 기준으로 두고 빠른 경로를 대조 |
