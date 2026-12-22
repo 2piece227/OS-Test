@@ -1,11 +1,16 @@
 //! Everything on the bus that is not RAM.
 
+pub mod blk;
+pub mod gpu;
+pub mod input;
 pub mod plic;
 pub mod uart;
+pub mod virtio;
 
 use crate::machine::{Machine, TIMEBASE_HZ};
 use plic::Plic;
 use uart::Uart;
+use virtio::{Kind, Virtio};
 
 pub const SYSCON: u64 = 0x0010_0000;
 pub const RTC: u64 = 0x0010_1000;
@@ -26,6 +31,22 @@ pub const IRQ_RTC: u32 = 11;
 extern "C" {
     /// Milliseconds from an arbitrary origin, monotonic.
     fn now_ms() -> f64;
+    /// Fills a buffer with cryptographically secure random bytes.
+    fn random(ptr: *mut u8, len: usize);
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn host_random(b: &mut [u8]) {
+    unsafe { random(b.as_mut_ptr(), b.len()) }
+}
+/// Native builds exist only for tests; this is not secure.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn host_random(b: &mut [u8]) {
+    let mut s = 0x9e37_79b9u32;
+    for x in b {
+        s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        *x = (s >> 24) as u8;
+    }
 }
 
 pub struct Clock {
@@ -93,6 +114,7 @@ pub struct Devices {
     pub plic: Plic,
     pub uart: Uart,
     pub rtc: Rtc,
+    pub virtio: Vec<Option<Virtio>>,
     /// 1: power off requested, 2: reboot requested
     pub power: u32,
 }
@@ -105,12 +127,25 @@ impl Devices {
             plic: Plic::new(),
             uart: Uart::new(),
             rtc: Rtc { epoch_ns: 0, high: 0, alarm: [0; 2], irq_enabled: 0 },
+            // The disk (slot 0) is added by the host. Order matters: the guest
+            // numbers input devices as it finds them.
+            virtio: vec![
+                None,
+                Some(Virtio::new(Kind::Gpu(gpu::Gpu::new(1024, 768)))),
+                Some(Virtio::new(Kind::Input(input::Input::new(false)))),
+                Some(Virtio::new(Kind::Input(input::Input::new(true)))),
+                Some(Virtio::new(Kind::Rng)),
+            ],
             power: 0,
         }
     }
 
     pub fn update_irqs(&mut self) {
         self.plic.set_level(IRQ_UART, self.uart.irq());
+        for (i, v) in self.virtio.iter().enumerate() {
+            let on = v.as_ref().is_some_and(|v| v.int_status != 0);
+            self.plic.set_level(IRQ_VIRTIO + i as u32, on);
+        }
     }
 
     /// None: nothing answers at this address.
@@ -143,6 +178,15 @@ impl Devices {
                 16 => self.rtc.irq_enabled as u64,
                 _ => 0,
             }),
+            VIRTIO..=0x1000_5fff => {
+                let o = pa - VIRTIO;
+                Some(match &mut self.virtio[(o >> 12) as usize] {
+                    Some(v) => v.read(o as u32 & 0xfff, len) as u64,
+                    None if o & 0xfff == 0 => 0x7472_6976,
+                    None if o & 0xfff == 4 => 2,
+                    None => 0, // device id 0: empty slot
+                })
+            }
             SYSCON..=0x0010_0fff => Some(0),
             _ => None,
         }
@@ -178,6 +222,10 @@ impl Machine {
                 16 => dev.rtc.irq_enabled = v as u32,
                 _ => {}
             },
+            VIRTIO..=0x1000_5fff => {
+                let o = pa - VIRTIO;
+                self.virtio_write((o >> 12) as usize, o as u32 & 0xfff, len, v as u32);
+            }
             SYSCON..=0x0010_0fff => match v & 0xffff {
                 0x5555 => dev.power = 1,
                 0x7777 => dev.power = 2,

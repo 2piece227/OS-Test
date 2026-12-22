@@ -1,25 +1,15 @@
-// Thin wrapper around emulator.wasm for Node. It runs the exact file that the
-// browser loads.
+// Node side of web/vm.js: file access and ELF loading for tests.
 import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { VM, EXIT, RAM_BASE, loadProfile } from '../web/vm.js';
 
-const WASM = new URL('../web/emulator.wasm', import.meta.url);
-const compiled = new WebAssembly.Module(readFileSync(WASM));
+export { EXIT, RAM_BASE };
+const web = new URL('../web/', import.meta.url);
+const compiled = new WebAssembly.Module(readFileSync(new URL('emulator.wasm', web)));
 
-export const EXIT = { BUDGET: 0, IDLE: 1, POWEROFF: 2, REBOOT: 3 };
-export const RAM_BASE = 0x80000000;
-
-export class Machine {
+export class Machine extends VM {
   constructor({ ramMB = 256, virtualTime = true } = {}) {
-    this.x = new WebAssembly.Instance(compiled, { env: { now_ms: () => performance.now() } }).exports;
-    this.x.machine_new(ramMB, virtualTime ? 1 : 0);
-    this.x.set_epoch_ms(virtualTime ? Date.UTC(2026, 0, 1) : Date.now());
-  }
-  /** Fresh view: the buffer is replaced whenever wasm memory grows. */
-  ram() {
-    return new Uint8Array(this.x.memory.buffer, this.x.ram_ptr(), this.x.ram_size());
-  }
-  load(addr, bytes) {
-    this.ram().set(bytes, addr - RAM_BASE);
+    super(compiled, { ramMB, virtualTime });
   }
   /** Loads the PT_LOAD segments; returns { entry, symbols }. */
   loadElf(bytes) {
@@ -45,36 +35,92 @@ export class Machine {
     }
     return { entry: u64(24), symbols };
   }
-  /**
-   * Standard boot layout: firmware at the start of RAM, kernel 2 MB above it,
-   * initrd and device tree at the top.
-   */
-  boot({ firmware, kernel, initrd, args = '' }) {
-    this.load(RAM_BASE, firmware);
-    if (kernel) this.load(RAM_BASE + 0x200000, kernel);
-    const top = RAM_BASE + this.x.ram_size();
-    const dtb = top - 0x10000;
-    let rd = 0;
-    if (initrd) {
-      rd = (dtb - initrd.length) & ~0xfff;
-      rd >>>= 0;
-      this.load(rd, initrd);
+}
+
+const image = async (f) => new Uint8Array(await readFile(new URL('images/' + f, web)));
+
+/** Creates a machine ready to run one of the profiles in images/manifest.json. */
+export async function bootProfile(name, { virtualTime = false, extraArgs = '' } = {}) {
+  const manifest = JSON.parse(Buffer.from(await image('manifest.json')).toString());
+  const p = await loadProfile(manifest, name, image);
+  const m = new Machine({ ramMB: p.ramMB, virtualTime });
+  if (p.disk) {
+    const { gunzip } = await import('../web/vm.js');
+    m.attachDisk(p.disk.size, p.disk.chunk, async (i) => {
+      if (p.disk.empty?.includes(i)) return new Uint8Array(0);
+      return gunzip(await image(`${p.disk.dir}/${i}.gz`));
+    });
+  }
+  m.boot({ ...p, args: `${p.args} ${extraArgs}`.trim() });
+  return m;
+}
+
+const tick = () => new Promise((r) => setImmediate(r));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Drives a machine like a person at a serial terminal: `until` waits for text,
+ * `send` types, `cmd` runs a shell command and returns its output.
+ */
+export class Console {
+  constructor(machine, { echo = true } = {}) {
+    this.m = machine;
+    this.echo = echo;
+    this.log = '';
+    this.at = 0; // everything before this has been consumed by `until`
+    this.exit = EXIT.BUDGET;
+    this.start = performance.now();
+  }
+  async step() {
+    const m = this.m;
+    this.exit = m.x.run(2_000_000);
+    const s = m.uartOut();
+    if (s) {
+      this.log += s;
+      if (this.echo) process.stdout.write(s);
     }
-    const a = Buffer.from(args);
-    new Uint8Array(this.x.memory.buffer, this.x.scratch(a.length), a.length).set(a);
-    return this.x.boot(BigInt(RAM_BASE), BigInt(dtb), a.length, BigInt(rd), BigInt(initrd?.length ?? 0));
+    m.pumpDisk();
+    if (this.exit === EXIT.IDLE) {
+      const ms = Math.min(m.x.idle_ms(), 20);
+      m.x.idle_skip(); // no effect in real time
+      if (ms > 0.5) await sleep(ms); else await tick();
+    } else {
+      await tick();
+    }
   }
-  uartOut() {
-    const n = this.x.uart_out_len();
-    if (!n) return '';
-    const s = Buffer.from(new Uint8Array(this.x.memory.buffer, this.x.uart_out_ptr(), n)).toString('latin1');
-    this.x.uart_out_clear();
-    return s;
+  async until(pattern, timeoutMs = 60000) {
+    const end = performance.now() + timeoutMs;
+    for (;;) {
+      const rest = this.log.slice(this.at);
+      const hit = typeof pattern === 'string'
+        ? (rest.includes(pattern) ? { index: rest.indexOf(pattern), 0: pattern } : null)
+        : pattern.exec(rest);
+      if (hit) {
+        this.at += hit.index + hit[0].length;
+        return rest.slice(0, hit.index);
+      }
+      if (this.exit >= EXIT.POWEROFF) throw new Error(`machine stopped while waiting for ${pattern}`);
+      if (performance.now() > end) {
+        throw new Error(`timeout waiting for ${pattern}; pc=0x${this.m.reg(32).toString(16)}\nlast output: ${this.log.slice(-800)}`);
+      }
+      await this.step();
+    }
   }
-  uartIn(text) {
-    for (const b of Buffer.from(text)) this.x.uart_put(b);
+  send(text) {
+    this.m.uartIn(text);
   }
-  reg(i) {
-    return BigInt.asUintN(64, this.x.get_reg(i));
+  /** Returns [exit status, output]. */
+  async cmd(line, timeoutMs) {
+    this.n = (this.n ?? 0) + 1;
+    const tag = `@${this.n}@`;
+    // the echoed command line contains "$?", so it cannot match the pattern
+    this.send(`${line}; echo "${tag}$?${tag}"\n`);
+    await this.until('\n', timeoutMs);
+    const out = await this.until(new RegExp(`${tag}(\\d+)${tag}`), timeoutMs);
+    const status = Number(new RegExp(`${tag}(\\d+)${tag}$`).exec(this.log.slice(0, this.at))[1]);
+    return [status, out.replaceAll('\r', '')];
+  }
+  seconds() {
+    return (performance.now() - this.start) / 1000;
   }
 }
