@@ -1,0 +1,1 @@
+{"profiles":{"shell":{"title":"셸 (메모리에서 실행)","ramMB":128,"initrd":"rootfs.cpio.gz","args":"console=ttyS0"}},"sizes":{"fw_jump.bin.gz":112093,"Image.gz":2990897,"rootfs.cpio.gz":2954292},"firmware":"fw_jump.bin.gz","kernel":"Image.gz","default":"shell"}

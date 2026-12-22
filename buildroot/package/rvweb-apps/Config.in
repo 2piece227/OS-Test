@@ -1,0 +1,7 @@
+config BR2_PACKAGE_RVWEB_APPS
+	bool "rvweb-apps"
+	depends on BR2_PACKAGE_XORG7
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_FLTK
+	help
+	  Desktop icons, file manager and text editor of the rvweb desktop.

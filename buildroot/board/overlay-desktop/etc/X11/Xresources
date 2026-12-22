@@ -1,0 +1,15 @@
+XTerm*faceName: DejaVu Sans Mono
+XTerm*faceSize: 11
+XTerm*background: #14181e
+XTerm*foreground: #d5d9de
+XTerm*cursorColor: #e8a33d
+XTerm*scrollBar: false
+XTerm*saveLines: 2000
+XTerm*internalBorder: 6
+XTerm*geometry: 84x26
+XTerm*termName: xterm
+XTerm*locale: true
+XTerm*VT100.translations: #override \
+	Ctrl Shift <Key>C: copy-selection(CLIPBOARD) \n\
+	Ctrl Shift <Key>V: insert-selection(CLIPBOARD)
+XCalc*Background: #e6e8eb

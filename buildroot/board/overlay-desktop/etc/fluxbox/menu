@@ -1,0 +1,15 @@
+[begin] (RVWEB)
+  [exec] (Terminal) {xterm}
+  [exec] (Files) {rvfiles}
+  [exec] (Editor) {rvedit}
+  [separator]
+  [exec] (Calculator) {xcalc}
+  [exec] (Clock) {xclock -geometry 200x200}
+  [exec] (Welcome) {dillo /usr/share/rvweb/welcome.html}
+  [exec] (System monitor) {xterm -e top}
+  [separator]
+  [submenu] (Power)
+    [exec] (Restart) {rvpower reboot}
+    [exec] (Shut down) {rvpower poweroff}
+  [end]
+[end]

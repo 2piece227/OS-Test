@@ -113,11 +113,14 @@ export class Console {
   async cmd(line, timeoutMs) {
     this.n = (this.n ?? 0) + 1;
     const tag = `@${this.n}@`;
-    // the echoed command line contains "$?", so it cannot match the pattern
-    this.send(`${line}; echo "${tag}$?${tag}"\n`);
-    await this.until('\n', timeoutMs);
+    // The shell echoes and may wrap this line. Neither marker can match the
+    // echo: the first needs a line of its own, the second an expanded "$?".
+    this.send(`echo "${tag}<"; ${line}; echo "${tag}$?${tag}"\n`);
+    await this.until(new RegExp(`\n${tag}<\r?\n`), timeoutMs);
     const out = await this.until(new RegExp(`${tag}(\\d+)${tag}`), timeoutMs);
-    const status = Number(new RegExp(`${tag}(\\d+)${tag}$`).exec(this.log.slice(0, this.at))[1]);
+    const end = this.at;
+    await this.until(/[#$] $/, timeoutMs); // the next prompt
+    const status = Number(new RegExp(`${tag}(\\d+)${tag}$`).exec(this.log.slice(0, end))[1]);
     return [status, out.replaceAll('\r', '')];
   }
   seconds() {

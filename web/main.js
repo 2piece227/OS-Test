@@ -63,7 +63,7 @@ function onSerial(text) {
   term.write(text);
   api.serial += text;
   if (api.serial.length > 400000) api.serial = api.serial.slice(-300000);
-  tail = (tail + text).slice(-4096);
+  tail += text;
   let changed = false;
   for (const s of steps) {
     if (s.at === null && s.re.test(tail)) {
@@ -72,6 +72,7 @@ function onSerial(text) {
       changed = true;
     }
   }
+  tail = tail.slice(-200); // enough for a match split between two messages
   if (changed) drawSteps();
 }
 

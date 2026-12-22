@@ -1,0 +1,92 @@
+# rvweb style
+*font: DejaVu Sans-10
+
+window.font: DejaVu Sans-10
+window.title.height: 24
+window.borderWidth: 1
+window.borderColor: #1e232a
+window.bevelWidth: 1
+window.handleWidth: 4
+window.justify: Left
+window.title.focus: Flat Gradient Vertical
+window.title.focus.color: #46505e
+window.title.focus.colorTo: #333b46
+window.title.unfocus: Flat
+window.title.unfocus.color: #6b7480
+window.label.focus: ParentRelative
+window.label.focus.textColor: #ffffff
+window.label.unfocus: ParentRelative
+window.label.unfocus.textColor: #c5cad1
+window.button.focus: ParentRelative
+window.button.focus.picColor: #e8ebef
+window.button.unfocus: ParentRelative
+window.button.unfocus.picColor: #b3b9c2
+window.button.pressed: Flat
+window.button.pressed.color: #e8a33d
+window.handle.focus: Flat
+window.handle.focus.color: #333b46
+window.handle.unfocus: Flat
+window.handle.unfocus.color: #6b7480
+window.grip.focus: Flat
+window.grip.focus.color: #e8a33d
+window.grip.unfocus: Flat
+window.grip.unfocus.color: #6b7480
+window.tab.font: DejaVu Sans-9
+window.tab.label.focus: Flat
+window.tab.label.focus.color: #46505e
+window.tab.label.focus.textColor: #ffffff
+window.tab.label.unfocus: Flat
+window.tab.label.unfocus.color: #6b7480
+window.tab.label.unfocus.textColor: #c5cad1
+
+toolbar: Flat
+toolbar.color: #262c34
+toolbar.borderWidth: 0
+toolbar.bevelWidth: 2
+toolbar.clock: Flat
+toolbar.clock.color: #262c34
+toolbar.clock.textColor: #dfe3e8
+toolbar.clock.font: DejaVu Sans-10
+toolbar.button: Flat
+toolbar.button.color: #e8a33d
+toolbar.button.picColor: #1b1408
+toolbar.button.pressed: Flat
+toolbar.button.pressed.color: #c98624
+toolbar.iconbar.empty: Flat
+toolbar.iconbar.empty.color: #262c34
+toolbar.iconbar.focused: Flat
+toolbar.iconbar.focused.color: #46505e
+toolbar.iconbar.focused.textColor: #ffffff
+toolbar.iconbar.focused.font: DejaVu Sans-10
+toolbar.iconbar.focused.justify: Left
+toolbar.iconbar.focused.borderWidth: 0
+toolbar.iconbar.unfocused: Flat
+toolbar.iconbar.unfocused.color: #2f3640
+toolbar.iconbar.unfocused.textColor: #b8bfc8
+toolbar.iconbar.unfocused.font: DejaVu Sans-10
+toolbar.iconbar.unfocused.justify: Left
+toolbar.iconbar.unfocused.borderWidth: 0
+toolbar.iconbar.borderWidth: 0
+
+menu.borderWidth: 1
+menu.borderColor: #1e232a
+menu.bevelWidth: 4
+menu.itemHeight: 24
+menu.titleHeight: 26
+menu.title: Flat
+menu.title.color: #333b46
+menu.title.textColor: #e8a33d
+menu.title.font: DejaVu Sans-10:bold
+menu.title.justify: Left
+menu.frame: Flat
+menu.frame.color: #f2f3f5
+menu.frame.textColor: #22262d
+menu.frame.font: DejaVu Sans-10
+menu.frame.justify: Left
+menu.hilite: Flat
+menu.hilite.color: #2f6fb5
+menu.hilite.textColor: #ffffff
+menu.bullet: Triangle
+menu.bullet.position: Right
+
+background: none

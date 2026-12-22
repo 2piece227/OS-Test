@@ -279,6 +279,8 @@ impl Virtio {
             0x44 => q.ready as u32,
             0x60 => self.int_status,
             0x70 => self.status,
+            // shared memory regions: a length of -1 means there is none
+            0xb0..=0xbc => u32::MAX,
             _ => 0,
         }
     }

@@ -1,0 +1,4 @@
+Notes
+
+This file is on the virtual disk. Edit it and press Ctrl+S to save.
+Changes last until the page is reloaded.

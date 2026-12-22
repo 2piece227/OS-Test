@@ -1,0 +1,194 @@
+
+OpenSBI v1.8
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|____/_____|
+        | |
+        |_|
+
+Platform Name               : rvweb RISC-V web computer
+Platform Features           : medeleg
+Platform HART Count         : 1
+Platform HART Protection    : pmp
+Platform IPI Device         : aclint-mswi
+Platform Timer Device       : aclint-mtimer @ 10000000Hz
+Platform Console Device     : uart8250
+Platform HSM Device         : ---
+Platform PMU Device         : ---
+Platform Reboot Device      : syscon-reboot
+Platform Shutdown Device    : syscon-poweroff
+Platform Suspend Device     : ---
+Platform CPPC Device        : ---
+Firmware Base               : 0x80000000
+Firmware Size               : 321 KB
+Firmware RW Offset          : 0x40000
+Firmware RW Size            : 65 KB
+Firmware Heap Offset        : 0x47000
+Firmware Heap Size          : 37 KB (total), 0 KB (reserved), 12 KB (used), 23 KB (free)
+Firmware Scratch Size       : 4096 B (total), 416 B (used), 3680 B (free)
+Runtime SBI Version         : 3.0
+Standard SBI Extensions     : time,rfnc,ipi,base,hsm,srst,pmu,dbcn,fwft,legacy,sse
+Experimental SBI Extensions : none
+
+Domain0 Name                : root
+Domain0 Boot HART           : 0
+Domain0 HARTs               : 0*
+Domain0 Region00            : 0x0000000080040000-0x000000008005ffff M: (F,R,W) S/U: ()
+Domain0 Region01            : 0x0000000080000000-0x000000008003ffff M: (F,R,X) S/U: ()
+Domain0 Region02            : 0x0000000000100000-0x0000000000100fff M: (I,R,W) S/U: (R,W)
+Domain0 Region03            : 0x0000000010000000-0x0000000010000fff M: (I,R,W) S/U: (R,W)
+Domain0 Region04            : 0x0000000002000000-0x000000000200ffff M: (I,R,W) S/U: ()
+Domain0 Region05            : 0x000000000c400000-0x000000000c5fffff M: (I,R,W) S/U: (R,W)
+Domain0 Region06            : 0x000000000c000000-0x000000000c3fffff M: (I,R,W) S/U: (R,W)
+Domain0 Region07            : 0x0000000000000000-0xffffffffffffffff M: () S/U: (R,W,X)
+Domain0 Next Address        : 0x0000000080200000
+Domain0 Next Arg1           : 0x0000000082200000
+Domain0 Next Mode           : S-mode
+Domain0 SysReset            : yes
+Domain0 SysSuspend          : yes
+
+Boot HART ID                : 0
+Boot HART Domain            : root
+Boot HART Priv Version      : v1.12
+Boot HART Base ISA          : rv64imafdc
+Boot HART ISA Extensions    : sstc,zicntr,sdtrig
+Boot HART PMP Count         : 16
+Boot HART PMP Granularity   : 2 bits
+Boot HART PMP Address Bits  : 54
+Boot HART MHPM Info         : 0 (0x00000000)
+Boot HART Debug Triggers    : 0 triggers
+Boot HART MIDELEG           : 0x0000000000000222
+Boot HART MEDELEG           : 0x000000000000b109
+[    0.000000] Linux version 6.18.66-rvweb (root@vm) (riscv64-buildroot-linux-gnu-gcc.br_real (Buildroot 2026.11) 15.3.0, GNU ld (GNU Binutils) 2.46.1) #1 Tue Dec 22 01:56:10 UTC 2026
+[    0.000000] Machine model: rvweb RISC-V web computer
+[    0.000000] SBI specification v3.0 detected
+[    0.000000] SBI implementation ID=0x1 Version=0x10008
+[    0.000000] SBI TIME extension detected
+[    0.000000] SBI IPI extension detected
+[    0.000000] SBI RFENCE extension detected
+[    0.000000] SBI SRST extension detected
+[    0.000000] SBI DBCN extension detected
+[    0.000000] SBI FWFT extension detected
+[    0.000000] OF: reserved mem: 0x0000000080000000..0x000000008003ffff (256 KiB) nomap non-reusable mmode_resv1@80000000
+[    0.000000] OF: reserved mem: 0x0000000080040000..0x000000008005ffff (128 KiB) nomap non-reusable mmode_resv0@80040000
+[    0.000000] Zone ranges:
+[    0.000000]   DMA32    [mem 0x0000000080000000-0x0000000087ffffff]
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x000000008005ffff]
+[    0.000000]   node   0: [mem 0x0000000080060000-0x0000000087ffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x0000000087ffffff]
+[    0.000000] riscv: base ISA extensions acdfim
+[    0.000000] riscv: ELF capabilities acdfim
+[    0.000000] Ticket spinlock: enabled
+[    0.000000] Kernel command line: console=ttyS0
+[    0.000000] printk: log buffer data + meta data: 65536 + 229376 = 294912 bytes
+[    0.000000] Dentry cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 32768
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] riscv-intc: 64 local interrupts mapped
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.000000] clocksource: riscv_clocksource: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+[    0.000000] sched_clock: 64 bits at 10MHz, resolution 100ns, wraps every 4398046511100ns
+[    0.000099] riscv-timer: Timer interrupt in S-mode is available via sstc extension
+[    0.000500] Console: colour dummy device 80x25
+[    0.000599] Calibrating delay loop (skipped), value calculated using timer frequency.. 20.00 BogoMIPS (lpj=100000)
+[    0.000699] pid_max: default: 32768 minimum: 301
+[    0.001199] Mount-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.001299] Mountpoint-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.005500] ASID allocator disabled (0 bits)
+[    0.006299] Memory: 119212K/131072K available (3561K kernel code, 475K rwdata, 930K rodata, 192K init, 189K bss, 10940K reserved, 0K cma-reserved)
+[    0.007299] devtmpfs: initialized
+[    0.011199] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.011199] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.014400] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.015400] SBI misaligned access exception delegation ok
+[    0.070500] cpu0: rdtime lacks granularity needed to measure unaligned access speed
+[    0.081400] clocksource: Switched to clocksource riscv_clocksource
+[    0.109400] NET: Registered PF_INET protocol family
+[    0.110099] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.112099] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.112199] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.112199] TCP established hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.112400] TCP bind hash table entries: 1024 (order: 2, 16384 bytes, linear)
+[    0.112500] TCP: Hash tables configured (established 1024 bind 1024)
+[    0.112699] UDP hash table entries: 256 (order: 2, 16384 bytes, linear)
+[    0.112699] UDP-Lite hash table entries: 256 (order: 2, 16384 bytes, linear)
+[    0.113199] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.115599] Unpacking initramfs...
+[    0.122099] workingset: timestamp_bits=62 max_order=15 bucket_order=0
+[    0.123299] io scheduler mq-deadline registered
+[    0.123299] io scheduler kyber registered
+[    0.124299] riscv-plic: plic@c000000: mapped 31 interrupts with 1 handlers for 2 contexts.
+[    0.129599] input: rvweb keyboard as /devices/platform/soc/10003000.virtio_mmio/virtio1/input/input0
+[    0.130699] input: rvweb tablet as /devices/platform/soc/10004000.virtio_mmio/virtio2/input/input1
+[    0.144500] Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
+[    0.146900] printk: legacy console [ttyS0] disabled
+[    0.147799] 10000000.serial: ttyS0 at MMIO 0x10000000 (irq = 6, base_baud = 230400) is a 16550A
+[    0.147799] printk: legacy console [ttyS0] enabled
+[    0.173099] [drm] features: -virgl -edid -resource_blob -host_visible
+[    0.173199] [drm] features: -context_init
+[    0.173599] [drm] number of scanouts: 1
+[    0.173599] [drm] number of cap sets: 0
+[    0.174900] random: crng init done
+[    0.176199] [drm] Initialized virtio_gpu 0.1.0 for 10002000.virtio_mmio on minor 0
+[    0.208599] Console: switching to colour frame buffer device 128x48
+[    0.251699] virtio-mmio 10002000.virtio_mmio: [drm] fb0: virtio_gpudrmfb frame buffer device
+[    0.253900] goldfish_rtc 101000.rtc: registered as rtc0
+[    0.254099] goldfish_rtc 101000.rtc: setting system clock to 2026-12-22T01:57:12 UTC (1797904632)
+[    0.302799] clk: Disabling unused clocks
+[    0.815900] Freeing initrd memory: 2884K
+[    0.817199] Freeing unused kernel image (initmem) memory: 188K
+[    0.817299] Kernel memory protection not selected by kernel config.
+[    0.817299] Run /init as init process
+Saving 256 bits of creditable seed for next boot
+Starting syslogd: OK
+Starting klogd: OK
+Running sysctl: OK
+Starting network: OK
+Starting crond: OK
+
+RVWEB - RISC-V Linux in a browser tab
+rvweb login: root
+
+  RVWEB: RISC-V Linux running in a browser tab.
+  Try: cat /proc/cpuinfo, top, vi, poweroff
+
+# uname -a
+Linux rvweb 6.18.66-rvweb #1 Tue Dec 22 01:56:10 UTC 2026 riscv64 GNU/Linux
+# head -6 /proc/cpuinfo
+processor	: 0
+hart		: 0
+isa		: rv64imafdc_zicntr_zicsr_zifencei_zaamo_zalrsc_zca_zcd_sstc
+mmu		: sv39
+mvendorid	: 0x0
+marchid		: 0x0
+# echo $((6 * 7)) > /tmp/x; echo "answer=$(cat /tmp/x)"
+answer=42
+# echo mistake[J[J[J[J[J[J[Jedited
+edited
+# vi /tmp/x
+[?1049h[999;999H[6n[H[J[1;1H42[2;1H~[3;1H~[4;1H~[5;1H~[6;1H~[7;1H~[8;1H~[9;1H~[10;1H~[11;1H~[12;1H~[13;1H~[14;1H~[15;1H~[16;1H~[17;1H~[18;1H~[19;1H~[20;1H~[21;1H~[22;1H~[23;1H~[24;1H~[25;1H~[26;1H~[27;1H~[28;1H~[29;1H~[30;1H~[31;1H~[32;1H~[33;1H~[34;1H~[35;1H~[36;1H~[37;1H~[38;1H~[39;1H~[1;1H[40;1H[K- /tmp/x 1/1 100%[1;1H[40;1H[K:q![1;1H[1;1H[40;1H[K- /tmp/x 1/1 100%[1;1H[40;1H[K[?1049l# poweroff
+# Stopping crond: stopped /usr/sbin/crond (pid 65)
+OK
+Stopping network: OK
+Stopping klogd: stopped /sbin/klogd (pid 43)
+OK
+Stopping syslogd: stopped /sbin/syslogd (pid 39)
+OK
+Seeding 256 bits and crediting
+Saving 256 bits of creditable seed for next boot
+umount: devtmpfs busy - remounted read-only
+The system is going down NOW!
+Sent SIGTERM to all processes
+Sent SIGKILL to all processes
+Requesting system poweroff
+[    7.022000] Console: switching to colour dummy device 80x25
+[    7.024099] reboot: Power down

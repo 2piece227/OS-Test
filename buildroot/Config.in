@@ -1,0 +1,1 @@
+source "$BR2_EXTERNAL_RVWEB_PATH/package/rvweb-apps/Config.in"

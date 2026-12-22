@@ -1,0 +1,7 @@
+#!/bin/sh
+cd "$HOME"
+xrdb -nocpp -load /etc/X11/Xresources
+fluxbox -rc /etc/fluxbox/init &
+wm=$!
+rvdesk &
+wait $wm

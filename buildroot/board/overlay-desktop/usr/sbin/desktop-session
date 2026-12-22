@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs as root inside xinit. Accepts power requests from the menu, then hands
+# over to the unprivileged user.
+rm -f /run/power
+mkfifo -m 622 /run/power
+(while :; do
+	read -r what < /run/power
+	case $what in reboot|poweroff) $what ;; esac
+done) &
+exec su - user -c "DISPLAY=$DISPLAY exec /usr/share/rvweb/session"
