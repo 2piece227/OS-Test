@@ -1,0 +1,11 @@
+$ node tests/riscv-tests.mjs --stage 1   # riscv-tests d11abcf, web/emulator.wasm, Node v22.24.0
+rv64ui-p   55/55
+rv64um-p   13/13
+rv64ua-p   19/19
+rv64uf-p   11/11
+rv64ud-p   12/12
+rv64uc-p   1/1
+rv64mi-p   17/17
+rv64si-p   6/6
+total 134/134 passed
+exit=0

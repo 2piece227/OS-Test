@@ -1,0 +1,4 @@
+test fpu::tests::to_int_matches_hardware ... ok
+test fpu::tests::matches_hardware ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
