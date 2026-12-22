@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { Machine } from '../node/machine.mjs';
 
-const fw = process.argv[2] ?? new URL('../images/fw_jump.bin', import.meta.url);
+const fw = process.argv[2] ?? new URL('../build/br-out/images/fw_jump.bin', import.meta.url);
 const m = new Machine({ ramMB: 64 });
 const dtbLen = m.boot({ firmware: readFileSync(fw) });
 let out = '';

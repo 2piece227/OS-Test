@@ -48,11 +48,10 @@ if (variant === 'base') {
   }
   console.log(`disk: ${size} bytes, ${count} chunks, ${total} bytes compressed`);
   m.default = 'desktop';
-  const old = m.profiles.desktop?.disk ?? {};
   m.profiles.desktop = {
     title: '데스크톱', ramMB: 256,
     args: 'console=ttyS0 root=/dev/vda rw',
-    disk: { size, chunk: CHUNK, dir, empty, preload: (old.preload ?? []).filter((i) => !empty.includes(i) && i * CHUNK < size) },
+    disk: { size, chunk: CHUNK, dir, empty, preload: [] }, // see record-preload.mjs
   };
 } else {
   console.error('usage: pack-images.mjs base|desktop');

@@ -89,6 +89,7 @@ async function start({ profile, canvas, args }) {
   ]);
   let got = 0;
   const p = manifest.profiles[profile];
+  const bundle = new Bundle(p?.disk);
   const total = [manifest.firmware, manifest.kernel, p?.initrd].reduce((s, f) => s + (manifest.sizes[f] ?? 0), 0);
   const img = await loadProfile(manifest, profile, async (f) => {
     const b = await get(f);
@@ -99,11 +100,11 @@ async function start({ profile, canvas, args }) {
   vm = new VM(module, { ramMB: img.ramMB });
   vm.onError = (e) => post('error', { message: `디스크를 읽지 못했습니다: ${e.message}` });
   if (img.disk) {
-    const { size, chunk, dir, empty = [], preload = [] } = img.disk;
-    const zero = new Set(empty);
-    const chunkData = async (i) => (zero.has(i) ? new Uint8Array(0) : gunzip(await get(`${dir}/${i}.gz`)));
-    vm.attachDisk(size, chunk, chunkData);
-    prefetch(preload, chunkData);
+    const { size, chunk, dir, empty } = img.disk;
+    vm.attachDisk(size, chunk, empty, async (i) => (await bundle.take(i)) ?? gunzip(await get(`${dir}/${i}.gz`)));
+    bundle.onChunk = (i, d) => vm.putChunk(i, d);
+    for (const [i, d] of bundle.early) vm.putChunk(i, d);
+    bundle.early = [];
   }
   vm.boot({ ...img, args: [img.args, args].filter(Boolean).join(' ') });
   post('running', { ramMB: img.ramMB });
@@ -111,16 +112,41 @@ async function start({ profile, canvas, args }) {
   soon();
 }
 
-/** Loads chunks that a boot is known to need before the guest asks. */
-async function prefetch(list, chunkData) {
-  const queue = [...list];
-  const lane = async () => {
-    for (let i; (i = queue.shift()) !== undefined;) {
-      if (vm.x.disk_has(i)) continue;
-      try { vm.putChunk(i, await chunkData(i)); soon(); } catch { return; } // the guest will ask again
-    }
-  };
-  await Promise.all(Array.from({ length: 6 }, lane));
+/** The boot bundle: disk chunks that arrive before the guest asks for them. */
+class Bundle {
+  onChunk = null;
+  constructor(disk) {
+    this.waiting = new Map(); // chunk -> resolvers, for chunks still to come
+    this.early = []; // arrived before the machine existed
+    if (!disk?.bundle) return;
+    for (const i of disk.preload) this.waiting.set(i, []);
+    this.worker = new Worker(new URL('loader.js', import.meta.url));
+    this.worker.onmessage = ({ data: m }) => (m.error ? this.end(m.error) : this.arrived(disk.preload[m.index], m.data));
+    this.worker.onerror = (e) => this.end(e.message);
+    this.worker.postMessage({
+      url: new URL('images/' + disk.bundle, import.meta.url).href, chunk: disk.chunk, count: disk.preload.length,
+    });
+  }
+  arrived(i, data) {
+    const wanted = this.waiting.get(i);
+    this.waiting.delete(i);
+    if (this.onChunk) this.onChunk(i, data); else this.early.push([i, data]);
+    for (const f of wanted) f(data);
+    if (!this.waiting.size) this.worker.terminate();
+  }
+  /** Resolves to the chunk's data, or to null if it has to be fetched singly. */
+  take(i) {
+    const hit = this.early.find(([k]) => k === i);
+    if (hit) return Promise.resolve(hit[1]);
+    const w = this.waiting.get(i);
+    return w ? new Promise((f) => w.push(f)) : Promise.resolve(null);
+  }
+  end(why) {
+    console.warn(`boot bundle: ${why}; fetching chunks one by one`);
+    this.worker.terminate();
+    for (const w of this.waiting.values()) for (const f of w) f(null);
+    this.waiting.clear();
+  }
 }
 
 self.onmessage = ({ data: d }) => {

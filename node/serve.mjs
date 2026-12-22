@@ -11,7 +11,11 @@ const types = {
   '.json': 'application/json', '.wasm': 'application/wasm',
 };
 
-export function serve(port = 0) {
+/**
+ * `hook(path, file, res)` may answer a request itself by returning true;
+ * tests use it to imitate failures and slow networks.
+ */
+export function serve(port = 0, hook = null) {
   const server = createServer((req, res) => {
     let path;
     try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { path = '/'; }
@@ -23,6 +27,7 @@ export function serve(port = 0) {
       res.writeHead(404).end('not found');
       return;
     }
+    if (hook?.(path, file, res)) return;
     res.writeHead(200, {
       'content-type': types[extname(file)] ?? 'application/octet-stream',
       'content-length': st.size,

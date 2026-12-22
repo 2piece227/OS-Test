@@ -5,8 +5,8 @@ import { serve } from '../node/serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-export async function openPage(query, { width = 1280, height = 900, scale = 1 } = {}) {
-  const server = await serve();
+export async function openPage(query, { width = 1280, height = 900, scale = 1, hook = null } = {}) {
+  const server = await serve(0, hook);
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   const errors = [];

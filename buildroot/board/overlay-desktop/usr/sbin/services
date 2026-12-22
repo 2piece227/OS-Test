@@ -1,0 +1,23 @@
+#!/bin/sh
+# Starts /etc/init.d. init calls it twice, with "early" and with "late". Nothing
+# there is needed for drawing the desktop, so with a desktop the work is done
+# by the late call, once the desktop is on the screen (or takes unusually long).
+case " $(cat /proc/cmdline) " in
+*" nodesktop "*) desktop= ;;
+*) desktop=1 ;;
+esac
+case $1 in
+early)
+	[ "$desktop" ] || exec /etc/init.d/rcS
+	;;
+late)
+	[ "$desktop" ] || exit 0
+	n=0
+	while [ ! -e /run/desktop-ready ] && [ $n -lt 30 ]; do
+		sleep 1
+		n=$((n + 1))
+	done
+	# the console already shows a login prompt
+	exec /etc/init.d/rcS > /var/log/services.log 2>&1
+	;;
+esac

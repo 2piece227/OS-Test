@@ -1,7 +1,7 @@
 //! Address translation (Sv39), PMP, the software TLB, RAM access and the
 //! cache of decoded instructions.
 
-use crate::decode::UNDEC;
+use crate::decode::{Decoded, UNDEC};
 use crate::machine::*;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -16,6 +16,7 @@ const PTE_R: u64 = 2;
 const PTE_W: u64 = 4;
 const PTE_X: u64 = 8;
 const PTE_U: u64 = 16;
+const PTE_G: u64 = 32;
 const PTE_A: u64 = 64;
 const PTE_D: u64 = 128;
 
@@ -40,25 +41,88 @@ impl Machine {
     }
 
     pub fn flush_tlb(&mut self) {
-        for t in self.tlb_r.iter_mut().chain(self.tlb_w.iter_mut()) {
-            for e in t {
-                e.tag = NO_TAG;
+        self.banks[BANK_M].clear();
+        self.banks[BANK_S].clear();
+        for k in 0..SLOTS {
+            if self.slot_asid[k] != NO_ASID || k == self.slot {
+                self.clear_slot(k);
+                self.slot_asid[k] = NO_ASID;
             }
         }
-        for t in self.tlb_x.iter_mut() {
-            for e in t {
-                e.tag = NO_TAG;
-            }
-        }
+        self.slot_asid[self.slot] = self.asid();
+        self.s_local = false;
+        self.super_lo = u64::MAX;
+        self.super_hi = 0;
         self.brk = true;
     }
 
+    fn asid(&self) -> u32 {
+        (self.satp >> 44 & 0xffff) as u32
+    }
+    fn clear_slot(&mut self, k: usize) {
+        self.banks[2 + 2 * k].clear();
+        self.banks[3 + 2 * k].clear();
+    }
+    fn clear_s_local(&mut self) {
+        if self.s_local {
+            self.banks[BANK_S].clear();
+            self.s_local = false;
+        }
+    }
+
+    /// Switches the address space. Translations of other ASIDs are kept, so
+    /// switching back does not start with an empty TLB.
+    pub fn set_satp(&mut self, new: u64) {
+        let old = self.satp;
+        if new == old {
+            return;
+        }
+        self.satp = new;
+        if (new ^ old) >> 60 != 0 {
+            self.flush_tlb();
+        } else {
+            self.clear_s_local();
+            let asid = self.asid();
+            if (new ^ old) >> 44 & 0xffff == 0 {
+                self.clear_slot(self.slot); // same ASID, other page table
+            } else if let Some(k) = self.slot_asid.iter().position(|&a| a == asid) {
+                self.slot = k;
+            } else {
+                let k = self.slot_next;
+                self.slot_next = (k + 1) % SLOTS;
+                if self.slot_asid[k] != NO_ASID {
+                    self.clear_slot(k);
+                }
+                self.slot = k;
+                self.slot_asid[k] = asid;
+            }
+        }
+        self.update_ctx();
+    }
+
+    /// SFENCE.VMA with an ASID but no address: global mappings may stay.
+    pub fn flush_asid(&mut self, asid: u32) {
+        if let Some(k) = self.slot_asid.iter().position(|&a| a == asid) {
+            self.clear_slot(k);
+        }
+        self.clear_s_local();
+        self.brk = true;
+    }
+
+    /// SFENCE.VMA with an address, for all address spaces.
     pub fn flush_page(&mut self, va: u64) {
+        if va >= self.super_lo && va < self.super_hi {
+            // One page table entry may have filled many TLB entries.
+            return self.flush_tlb();
+        }
         let i = (va >> 12) as usize & (TLB_SIZE - 1);
-        for c in 0..4 {
-            self.tlb_r[c][i].tag = NO_TAG;
-            self.tlb_w[c][i].tag = NO_TAG;
-            self.tlb_x[c][i & 63].tag = NO_TAG;
+        let tag = va & !0xfff;
+        for b in self.banks.iter_mut() {
+            for t in [&mut b.r[i].tag, &mut b.w[i].tag, &mut b.x[i].tag] {
+                if *t == tag {
+                    *t = NO_TAG;
+                }
+            }
         }
         self.brk = true;
     }
@@ -122,6 +186,34 @@ impl Machine {
         (prv == M, uniform)
     }
 
+    /// `pmp_check` with the answers for S and U mode remembered per page.
+    #[inline]
+    fn pmp_ok(&mut self, pa: u64, len: u64, acc: Acc, prv: u8) -> (bool, bool) {
+        if prv != M {
+            if let Some(off) = self.ram_off(pa, len as usize) {
+                let mut e = self.pmp_page[off >> 12];
+                if e == PMP_UNKNOWN {
+                    let page = pa & !0xfff;
+                    e = 0;
+                    for (acc, bit) in [(Acc::R, 1), (Acc::W, 2), (Acc::X, 4)] {
+                        let (ok, uniform) = self.pmp_check(page, 4096, acc, S);
+                        e |= if !uniform { PMP_MIXED } else if ok { bit } else { 0 };
+                    }
+                    self.pmp_page[off >> 12] = e;
+                }
+                if e & PMP_MIXED == 0 {
+                    let bit = match acc {
+                        Acc::R => 1,
+                        Acc::W => 2,
+                        Acc::X => 4,
+                    };
+                    return (e & bit != 0, true);
+                }
+            }
+        }
+        self.pmp_check(pa, len, acc, prv)
+    }
+
     // ---------------------------------------------------------- translation
 
     /// Offset of `pa` in RAM when [pa, pa+len) lies inside it.
@@ -135,10 +227,10 @@ impl Machine {
         }
     }
 
-    /// Returns (physical address, page may be cached for writing).
-    pub fn translate(&mut self, va: u64, acc: Acc, prv: u8) -> Result<(u64, bool), Trap> {
+    /// Returns the physical address and notes what kind of mapping it was.
+    pub fn translate(&mut self, va: u64, acc: Acc, prv: u8) -> Result<u64, Trap> {
         if prv == M || self.satp >> 60 == 0 {
-            return if va >> 56 != 0 { Err(Self::access_fault(acc, va)) } else { Ok((va, true)) };
+            return if va >> 56 != 0 { Err(Self::access_fault(acc, va)) } else { Ok(va) };
         }
         let fault = Err(Self::page_fault(acc, va));
         if ((va as i64) << 25 >> 25) as u64 != va {
@@ -148,7 +240,7 @@ impl Machine {
         for level in (0..3u32).rev() {
             let shift = 12 + 9 * level;
             let pte_pa = table + (va >> shift & 511) * 8;
-            if !self.pmp_check(pte_pa, 8, Acc::R, S).0 {
+            if !self.pmp_ok(pte_pa, 8, Acc::R, S).0 {
                 return Err(Self::access_fault(acc, va));
             }
             let Some(off) = self.ram_off(pte_pa, 8) else {
@@ -186,13 +278,22 @@ impl Machine {
             let want = pte | PTE_A | if acc == Acc::W { PTE_D } else { 0 };
             if want != pte {
                 // the hardware updates A and D itself
-                if !self.pmp_check(pte_pa, 8, Acc::W, S).0 {
+                if !self.pmp_ok(pte_pa, 8, Acc::W, S).0 {
                     return Err(Self::access_fault(acc, va));
                 }
                 unsafe { p.write(want) };
             }
+            if level > 0 {
+                let size = 1u64 << shift;
+                let lo = va & !(size - 1);
+                self.super_lo = self.super_lo.min(lo);
+                self.super_hi = self.super_hi.max(lo.saturating_add(size));
+            }
+            if pte & PTE_G == 0 && prv == S {
+                self.s_local = true;
+            }
             let page = ppn | (va >> 12 & span);
-            return Ok((page << 12 | (va & 0xfff), true));
+            return Ok(page << 12 | (va & 0xfff));
         }
         fault
     }
@@ -201,8 +302,8 @@ impl Machine {
     /// fills the TLB when the target is ordinary RAM.
     fn resolve(&mut self, va: u64, len: usize, acc: Acc) -> Result<u64, Trap> {
         let prv = self.data_prv();
-        let (pa, _) = self.translate(va, acc, prv)?;
-        let (ok, uniform) = self.pmp_check(pa, len as u64, acc, prv);
+        let pa = self.translate(va, acc, prv)?;
+        let (ok, uniform) = self.pmp_ok(pa, len as u64, acc, prv);
         if !ok {
             return Err(Self::access_fault(acc, va));
         }
@@ -218,9 +319,9 @@ impl Machine {
                 };
                 let i = (va >> 12) as usize & (TLB_SIZE - 1);
                 if acc == Acc::W {
-                    self.tlb_w[self.ctx][i] = e;
+                    self.banks[self.ctx].w[i] = e;
                 } else {
-                    self.tlb_r[self.ctx][i] = e;
+                    self.banks[self.ctx].r[i] = e;
                 }
             }
         }
@@ -290,7 +391,7 @@ impl Machine {
     pub fn atomic_ptr(&mut self, va: u64, len: usize, write: bool) -> Result<*mut u8, Trap> {
         let acc = if write { Acc::W } else { Acc::R };
         let i = (va >> 12) as usize & (TLB_SIZE - 1);
-        let e = if write { self.tlb_w[self.ctx][i] } else { self.tlb_r[self.ctx][i] };
+        let e = if write { self.banks[self.ctx].w[i] } else { self.banks[self.ctx].r[i] };
         if va & (!0xfff | (len as u64 - 1)) == e.tag {
             return Ok(e.add.wrapping_add(va as usize) as *mut u8);
         }
@@ -308,8 +409,8 @@ impl Machine {
     // ---------------------------------------------------------- code pages
 
     fn fetch_pa(&mut self, va: u64) -> Result<u64, Trap> {
-        let (pa, _) = self.translate(va, Acc::X, self.prv)?;
-        if !self.pmp_check(pa, 2, Acc::X, self.prv).0 || self.ram_off(pa, 2).is_none() {
+        let pa = self.translate(va, Acc::X, self.prv)?;
+        if !self.pmp_ok(pa, 2, Acc::X, self.prv).0 || self.ram_off(pa, 2).is_none() {
             return Err(Self::access_fault(Acc::X, va));
         }
         Ok(pa)
@@ -317,20 +418,27 @@ impl Machine {
 
     /// Decoded page containing `pc`.
     #[inline]
-    pub fn code_page(&mut self, pc: u64) -> Result<*mut CodePage, Trap> {
-        let i = (pc >> 12) as usize & 63;
-        let e = self.tlb_x[self.prv as usize][i];
-        let ppn = if e.tag == pc & !0xfff {
-            e.ppn as usize
-        } else {
-            let pa = self.fetch_pa(pc)?;
-            let ppn = ((pa - RAM_BASE) >> 12) as usize;
-            self.tlb_x[self.prv as usize][i] = FetchEntry { tag: pc & !0xfff, ppn: ppn as u32 };
-            ppn
-        };
-        let c = self.code_of[ppn] as usize;
-        let c = if c != 0 { c } else { self.new_code(ppn) };
-        Ok(&mut *self.code_pool[c] as *mut CodePage)
+    pub fn code_page(&mut self, pc: u64) -> Result<*const Decoded, Trap> {
+        let e = &self.banks[self.fctx].x[(pc >> 12) as usize & (TLB_SIZE - 1)];
+        if e.tag == pc & !0xfff {
+            let p = self.code_ptr[e.ppn as usize];
+            if !p.is_null() {
+                return Ok(p);
+            }
+        }
+        self.code_page_slow(pc)
+    }
+
+    #[inline(never)]
+    fn code_page_slow(&mut self, pc: u64) -> Result<*const Decoded, Trap> {
+        let pa = self.fetch_pa(pc)?;
+        let ppn = ((pa - RAM_BASE) >> 12) as usize;
+        self.banks[self.fctx].x[(pc >> 12) as usize & (TLB_SIZE - 1)] =
+            FetchEntry { tag: pc & !0xfff, ppn: ppn as u32 };
+        if self.code_ptr[ppn].is_null() {
+            self.new_code(ppn);
+        }
+        Ok(self.code_ptr[ppn])
     }
 
     /// Raw instruction bits at `pc`, for instructions crossing a page.
@@ -362,12 +470,13 @@ impl Machine {
             self.code_pool.len() - 1
         };
         self.code_of[ppn] = c as u32;
+        self.code_ptr[ppn] = self.code_pool[c].as_ptr();
         self.code_owner[c] = ppn as u32;
         // Stores to this page must now take the slow path so that they drop
         // the decoded copy.
         let lo = self.ram as usize + (ppn << 12);
-        for t in self.tlb_w.iter_mut() {
-            for e in t {
+        for b in self.banks.iter_mut() {
+            for e in b.w.iter_mut() {
                 if e.tag != NO_TAG && e.add.wrapping_add(e.tag as usize) == lo {
                     e.tag = NO_TAG;
                 }
@@ -382,6 +491,7 @@ impl Machine {
         let c = self.code_of[ppn];
         if c != NO_CODE {
             self.code_of[ppn] = NO_CODE;
+            self.code_ptr[ppn] = std::ptr::null();
             self.code_free.push(c);
             self.brk = true;
         }

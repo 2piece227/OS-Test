@@ -46,10 +46,7 @@ export async function bootProfile(name, { virtualTime = false, extraArgs = '' } 
   const m = new Machine({ ramMB: p.ramMB, virtualTime });
   if (p.disk) {
     const { gunzip } = await import('../web/vm.js');
-    m.attachDisk(p.disk.size, p.disk.chunk, async (i) => {
-      if (p.disk.empty?.includes(i)) return new Uint8Array(0);
-      return gunzip(await image(`${p.disk.dir}/${i}.gz`));
-    });
+    m.attachDisk(p.disk.size, p.disk.chunk, p.disk.empty, async (i) => gunzip(await image(`${p.disk.dir}/${i}.gz`)));
   }
   m.boot({ ...p, args: `${p.args} ${extraArgs}`.trim() });
   return m;

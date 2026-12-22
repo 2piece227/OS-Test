@@ -81,14 +81,41 @@ pub struct FetchEntry {
     pub tag: u64,
     pub ppn: u32,
 }
-/// Data TLB contexts: user, supervisor, supervisor with SUM, machine/bare.
-pub const CTX_U: usize = 0;
-pub const CTX_S: usize = 1;
-pub const CTX_SUM: usize = 2;
-pub const CTX_M: usize = 3;
+/// What one privilege context sees through the TLB.
+///
+/// Bank 0 belongs to M mode and bank 1 to S mode without SUM. Every address
+/// space (ASID) that was used recently owns two more: one for U mode and one
+/// for S mode with SUM, which may also touch user pages.
+pub struct Bank {
+    pub r: [TlbEntry; TLB_SIZE],
+    pub w: [TlbEntry; TLB_SIZE],
+    pub x: [FetchEntry; TLB_SIZE],
+}
+pub const BANK_M: usize = 0;
+pub const BANK_S: usize = 1;
+pub const SLOTS: usize = 8;
+pub const NO_ASID: u32 = u32::MAX;
+
+impl Bank {
+    pub fn clear(&mut self) {
+        for i in 0..TLB_SIZE {
+            self.r[i].tag = NO_TAG;
+            self.w[i].tag = NO_TAG;
+            self.x[i].tag = NO_TAG;
+        }
+    }
+    fn new() -> Bank {
+        let d = TlbEntry { tag: NO_TAG, add: 0 };
+        let f = FetchEntry { tag: NO_TAG, ppn: 0 };
+        Bank { r: [d; TLB_SIZE], w: [d; TLB_SIZE], x: [f; TLB_SIZE] }
+    }
+}
 
 pub type CodePage = [Decoded; PAGE / 2];
 pub const NO_CODE: u32 = 0;
+
+pub const PMP_UNKNOWN: u8 = 0xff;
+pub const PMP_MIXED: u8 = 0x80;
 
 pub struct Machine {
     // --- hot state
@@ -103,10 +130,20 @@ pub struct Machine {
     pub prv: u8,
     /// set when the execution loop must leave its fast path
     pub brk: bool,
+    /// bank used by loads and stores
     pub ctx: usize,
-    pub tlb_r: [[TlbEntry; TLB_SIZE]; 4],
-    pub tlb_w: [[TlbEntry; TLB_SIZE]; 4],
-    pub tlb_x: [[FetchEntry; 64]; 4],
+    /// bank used by instruction fetches
+    pub fctx: usize,
+    pub banks: Vec<Bank>,
+    /// ASID held by each slot; slot k owns banks 2 + 2k (U) and 3 + 2k (SUM)
+    pub slot_asid: [u32; SLOTS],
+    pub slot: usize,
+    pub slot_next: usize,
+    /// bank 1 holds translations that are not global
+    pub s_local: bool,
+    /// virtual range that covers every superpage seen since the last full flush
+    pub super_lo: u64,
+    pub super_hi: u64,
     /// instructions executed since reset
     pub icount: u64,
 
@@ -116,6 +153,8 @@ pub struct Machine {
     /// RAM page number -> index into `code_pool` (0: not decoded)
     pub code_of: Vec<u32>,
     pub code_pool: Vec<Box<CodePage>>,
+    /// RAM page number -> decoded page, or null
+    pub code_ptr: Vec<*const Decoded>,
     pub code_owner: Vec<u32>,
     pub code_free: Vec<u32>,
 
@@ -151,6 +190,8 @@ pub struct Machine {
     pub pmpaddr: [u64; 16],
     pub pmp_on: bool,
     pub pmp_locked: bool,
+    /// PMP result per RAM page for S and U mode, see `pmp_ok`
+    pub pmp_page: Vec<u8>,
 
     /// physical address reserved by LR, or NO_TAG
     pub resv: u64,
@@ -175,15 +216,21 @@ impl Machine {
             fs_dirty: false,
             prv: M,
             brk: false,
-            ctx: CTX_M,
-            tlb_r: [[TlbEntry { tag: NO_TAG, add: 0 }; TLB_SIZE]; 4],
-            tlb_w: [[TlbEntry { tag: NO_TAG, add: 0 }; TLB_SIZE]; 4],
-            tlb_x: [[FetchEntry { tag: NO_TAG, ppn: 0 }; 64]; 4],
+            ctx: BANK_M,
+            fctx: BANK_M,
+            banks: (0..2 + 2 * SLOTS).map(|_| Bank::new()).collect(),
+            slot_asid: std::array::from_fn(|k| if k == 0 { 0 } else { NO_ASID }),
+            slot: 0,
+            slot_next: 1,
+            s_local: false,
+            super_lo: u64::MAX,
+            super_hi: 0,
             icount: 0,
             ram,
             ram_size,
             code_of: vec![NO_CODE; ram_size / PAGE],
             code_pool: Vec::new(),
+            code_ptr: vec![std::ptr::null(); ram_size / PAGE],
             code_owner: Vec::new(),
             code_free: Vec::new(),
             mstatus: XL,
@@ -215,6 +262,7 @@ impl Machine {
             pmpaddr: [0; 16],
             pmp_on: false,
             pmp_locked: false,
+            pmp_page: vec![PMP_UNKNOWN; ram_size / PAGE],
             resv: NO_TAG,
             wfi: false,
             dev: Devices::new(),
@@ -237,10 +285,15 @@ impl Machine {
 
     pub fn update_ctx(&mut self) {
         self.ctx = match self.data_prv() {
-            U => CTX_U,
-            S if self.mstatus & SUM != 0 => CTX_SUM,
-            S => CTX_S,
-            _ => CTX_M,
+            U => 2 + 2 * self.slot,
+            S if self.mstatus & SUM != 0 => 3 + 2 * self.slot,
+            S => BANK_S,
+            _ => BANK_M,
+        };
+        self.fctx = match self.prv {
+            U => 2 + 2 * self.slot,
+            S => BANK_S,
+            _ => BANK_M,
         };
         self.fs_dirty = self.mstatus & FS == FS;
         self.brk = true;
@@ -528,13 +581,8 @@ impl Machine {
             }
             0x180 if !(self.prv == S && self.mstatus & TVM != 0) => {
                 let mode = v >> 60;
-                // ASIDs are not implemented (hardwired to 0)
                 if mode == 0 || mode == 8 {
-                    let new = v & (0xf << 60 | 0xfff_ffff_ffff);
-                    if new != self.satp {
-                        self.satp = new;
-                        self.flush_tlb();
-                    }
+                    self.set_satp(v);
                 }
                 self.brk = true;
             }
@@ -608,6 +656,7 @@ impl Machine {
     fn pmp_changed(&mut self) {
         self.pmp_on = self.pmpcfg.iter().any(|c| c >> 3 & 3 != 0);
         self.pmp_locked = self.pmpcfg.iter().any(|c| c >> 3 & 3 != 0 && c & 0x80 != 0);
+        self.pmp_page.fill(PMP_UNKNOWN);
         self.flush_tlb();
         self.brk = true;
     }

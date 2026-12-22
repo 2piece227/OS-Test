@@ -64,24 +64,40 @@ export class VM {
     return this.x.boot(BigInt(RAM_BASE), BigInt(dtb), n, BigInt(rd), BigInt(initrd?.length ?? 0));
   }
 
-  /** `fetchChunk(i)` resolves to the bytes of chunk i. */
-  attachDisk(size, chunk, fetchChunk) {
+  /** `fetchChunk(i)` resolves to the bytes of chunk i; chunks in `empty` hold only zeros. */
+  attachDisk(size, chunk, empty, fetchChunk) {
     this.x.disk_new(size, chunk);
     this.fetchChunk = fetchChunk;
+    this.empty = new Set(empty);
+    this.inFlight = new Map();
+    /** Chunks in the order in which the guest asked for them. */
+    this.chunkOrder = [];
   }
   putChunk(i, data) {
+    if (this.x.disk_has(i)) return;
     this.x.disk_put(i, this.scratch(data));
     this.chunksLoaded++;
+  }
+  /** Fetches chunk i unless it is there or on its way. */
+  loadChunk(i) {
+    if (this.x.disk_has(i)) return Promise.resolve();
+    let p = this.inFlight.get(i);
+    if (!p) {
+      p = this.fetchChunk(i).then((d) => this.putChunk(i, d)).finally(() => this.inFlight.delete(i));
+      this.inFlight.set(i, p);
+    }
+    return p;
   }
   /** Starts fetching whatever the guest is waiting for. */
   pumpDisk(onArrival) {
     if (!this.fetchChunk) return;
     for (let i; (i = this.x.disk_wanted()) >= 0;) {
-      const n = i;
-      this.fetchChunk(n).then((d) => {
-        this.putChunk(n, d);
-        onArrival?.();
-      }, this.onError);
+      if (this.empty.has(i)) {
+        this.x.disk_put(i, 0);
+        continue;
+      }
+      this.chunkOrder.push(i);
+      this.loadChunk(i).then(() => onArrival?.(), this.onError);
     }
   }
 

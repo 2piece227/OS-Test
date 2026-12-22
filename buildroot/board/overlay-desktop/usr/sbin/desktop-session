@@ -6,7 +6,7 @@ mkfifo -m 622 /run/session
 (while :; do
 	read -r what < /run/session
 	case $what in
-		ready) echo "rvweb: desktop ready" > /dev/ttyS0 ;;
+		ready) echo "rvweb: desktop ready" > /dev/ttyS0; : > /run/desktop-ready ;;
 		reboot|poweroff) $what ;;
 	esac
 done) &

@@ -67,7 +67,7 @@ impl Machine {
                 return;
             }
             let code = match self.code_page(self.pc) {
-                Ok(c) => c as *const Decoded,
+                Ok(c) => c,
                 Err(t) => {
                     self.trap(t);
                     // a handler that faults forever must still use up budget
@@ -78,8 +78,8 @@ impl Machine {
             };
             let base = self.pc & !0xfff;
             let mut i = (self.pc & 0xfff) as usize >> 1;
-            let tr = self.tlb_r[self.ctx].as_ptr();
-            let tw = self.tlb_w[self.ctx].as_ptr();
+            let tr = self.banks[self.ctx].r.as_ptr();
+            let tw = self.banks[self.ctx].w.as_ptr();
             let x = self.x.as_mut_ptr();
 
             // Safety: register numbers come from the decoder and are < 64,
@@ -327,7 +327,7 @@ impl Machine {
                             n += 1;
                             let page = code as usize as *mut Decoded;
                             let host = self.ram.add(
-                                (self.tlb_x[self.prv as usize][(base >> 12) as usize & 63].ppn as usize)
+                                (self.banks[self.fctx].x[(base >> 12) as usize & (TLB_SIZE - 1)].ppn as usize)
                                     << 12,
                             );
                             let lo = (host.add(2 * i) as *const u16).read() as u32;
@@ -481,8 +481,10 @@ impl Machine {
                             if self.prv == U || (self.prv == S && self.mstatus & TVM != 0) {
                                 illegal!()
                             }
-                            if d.rs1 == 0 {
+                            if d.rs1 == 0 && d.rs2 == 0 {
                                 self.flush_tlb();
+                            } else if d.rs1 == 0 {
+                                self.flush_asid(r!(d.rs2) as u32 & 0xffff);
                             } else {
                                 self.flush_page(r!(d.rs1));
                             }

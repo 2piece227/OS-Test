@@ -7,7 +7,7 @@
 | 3. 리눅스 부팅, 터미널 | 통과 | [Node 부팅 로그](logs/stage3-node-boot.log), [브라우저 시리얼 로그](logs/stage3-browser-serial.log), [스크린샷](logs/stage3-browser.png) |
 | 4. virtio 장치 | 통과 | [Node 로그](logs/stage4-node.log), [브라우저 시리얼 로그](logs/stage4-browser-serial.log) |
 | 5. 데스크톱 | 통과 | [시리얼 로그](logs/stage5-browser-serial.log), 스크린샷 `logs/stage5-1`~`5-8` |
-| 6. 측정과 최적화 | 진행 중 | |
+| 6. 측정과 최적화 | 통과 | [변경별 부팅 시간](logs/stage6-boot-time.md), [네트워크별 부팅 시간](logs/stage6-network.md) |
 
 ## 1단계: CPU 코어 (2026-12-22)
 
@@ -21,8 +21,8 @@
 - riscv-tests **246/246 통과**: 물리 주소 135개(미뤄 둔 `rv64si-p-dirty` 포함) + 가상 메모리 111개.
 - 직접 쓴 베어메탈 장치 테스트 18개 통과. 같은 ELF가 QEMU `virt`에서도 18개 모두 통과하므로, 테스트 자체가 실제 규격과 맞는다.
 - OpenSBI 1.7(우분투 패키지)이 부팅되어 UART, 타이머, 전원 장치, PMP 16개, Sstc를 인식한다. Buildroot로 빌드한 OpenSBI로는 3단계에서 다시 확인한다.
-- 실행: `node tests/riscv-tests.mjs`, `scripts/build-bare.sh && node tests/bare.mjs`, `node tests/opensbi.mjs <fw_jump.bin>`
-- 구현하지 않은 것: ASID(항상 0), 디버그 트리거, 하드웨어 성능 카운터(0으로 읽힘), RTC 알람.
+- 실행: `node tests/riscv-tests.mjs`, `scripts/build-bare.sh && node tests/bare.mjs`, `node tests/opensbi.mjs`
+- 구현하지 않은 것: ASID(6단계에서 추가), 디버그 트리거, 하드웨어 성능 카운터(0으로 읽힘), RTC 알람.
 
 ## 3단계: 리눅스 부팅과 브라우저 터미널 (2026-12-22)
 
@@ -54,3 +54,15 @@
 - 최적화 전 데스크톱까지 14.5초. 6단계에서 줄인다.
 - 실행: `scripts/desktop.sh`(빌드), `node tests/browser-desktop.mjs`, `node tests/browser-apps.mjs`
 - 한계: 네트워크와 소리 없음. 게스트에 한글 글꼴과 한글 입력기 없음. 저장한 파일은 페이지를 새로 고치면 사라진다.
+
+## 6단계: 측정과 최적화 (2026-12-22)
+
+- 데스크톱 첫 화면까지 **14.67초 → 1.73초**(중앙값, 기준 5회, 최종 9회). Chromium, 새 브라우저, 빈 캐시, 로컬 서버, Xeon 2.3GHz 기준이며 매번 처음부터 부팅한 값이다. 저장해 둔 상태를 불러오는 방식은 쓰지 않는다.
+- 한 번에 하나씩 바꾸고 매번 쟀다. 효과가 컸던 것은 글꼴 캐시(-11.1초), 키보드 배치 미리 컴파일(-0.65초), 글꼴 설정 정리(-0.4초), 서비스를 바탕화면 뒤로 미루기(-0.3초)다. 측정값이 회차마다 0.3초쯤 흔들리므로 0.1초대 차이는 확실한 개선이라고 볼 수 없다.
+- 서비스 미루기는 일을 없앤 것이 아니라 순서를 바꾼 것이다. syslogd, klogd, sysctl, 네트워크(lo), crond는 바탕화면이 뜬 직후에 시작한다.
+- 실제 네트워크에서는 내려받기(약 14MB)가 시간을 좌우한다: 100Mbit/s 2.6초, 30Mbit/s 4.2초, 10Mbit/s 11.7초(서버에서 속도를 제한한 모의 측정, 각 1회).
+- **JIT는 만들지 않았다.** 부팅 중 실행이 넓게 흩어져 있어(실행 시간의 80%를 덮는 데 64바이트 코드 블록 약 1,450개, 가장 무거운 함수도 3%대) 번역 비용을 되찾기 어렵다. 유휴 상태의 CPU 사용도 거의 0이다. 대신 계산이 오래 걸리는 프로그램은 초당 약 2.4억 명령(실수 연산은 1.3억)이 한계다.
+- 고친 버그: 서비스를 미루자 그 출력이 로그인 화면에 섞여 4단계 테스트 2개가 실패했다. 출력을 `/var/log/services.log`로 돌리고, 데스크톱이 없는 부팅에서는 원래 순서를 지키게 했다.
+- 주소 변환 캐시를 고치면서 무작위 비교 테스트(`core/tests/tlb.rs`)를 추가했다. 일부러 넣은 버그 5종을 모두 잡아낸다.
+- 1~5단계 테스트를 최종 이미지로 전부 다시 돌려 통과했다. 부팅용 묶음 파일이 없거나 중간에 끊겨도 조각을 하나씩 받아 부팅된다.
+- 실행: `node tests/boot-time.mjs 5`, `node tests/browser-network.mjs`, `node tests/bench.mjs`, `cd core && cargo test --release`

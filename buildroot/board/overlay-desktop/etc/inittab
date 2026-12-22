@@ -3,7 +3,9 @@
 ::sysinit:/bin/mkdir -p /dev/pts /dev/shm
 ::sysinit:/bin/mount -a
 ::sysinit:/bin/hostname -F /etc/hostname
-::sysinit:/etc/init.d/rcS
+# System services follow the desktop, see the script.
+::sysinit:/usr/sbin/services early
+::once:/usr/sbin/services late
 # The desktop restarts if it ever exits.
 ::respawn:/usr/sbin/desktop
 ttyS0::respawn:/sbin/getty -L ttyS0 0 vt100
