@@ -66,3 +66,8 @@
 - 주소 변환 캐시를 고치면서 무작위 비교 테스트(`core/tests/tlb.rs`)를 추가했다. 일부러 넣은 버그 5종을 모두 잡아낸다.
 - 1~5단계 테스트를 최종 이미지로 전부 다시 돌려 통과했다. 부팅용 묶음 파일이 없거나 중간에 끊겨도 조각을 하나씩 받아 부팅된다.
 - 실행: `node tests/boot-time.mjs 5`, `node tests/browser-network.mjs`, `node tests/bench.mjs`, `cd core && cargo test --release`
+
+## 배포 (2026-12-22)
+
+- https://2piece227.github.io/OS-Test/ : 기본 브랜치의 `web/`이 바뀌면 GitHub Actions가 자동으로 올린다(`.github/workflows/pages.yml`).
+- 실제 주소를 Chromium으로 열어 데스크톱까지 3.2초(1회), 오류 0건, 터미널에서 `uname -a` 실행: [스크린샷](logs/pages-live.png)

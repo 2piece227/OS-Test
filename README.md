@@ -2,6 +2,8 @@
 
 브라우저 탭에서 부팅되는 RISC-V 리눅스 데스크톱. RV64GC 에뮬레이터는 Rust로 처음부터 작성해 WebAssembly로 컴파일했고, 펌웨어·커널·루트 파일시스템은 Buildroot로 빌드했다.
 
+**바로 써 보기: https://2piece227.github.io/OS-Test/** (처음 열 때 약 14MB를 내려받는다)
+
 ![데스크톱](logs/stage5-8-apps.png)
 
 ## 실행
