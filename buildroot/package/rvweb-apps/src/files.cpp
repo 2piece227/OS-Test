@@ -160,7 +160,7 @@ bool enter(const std::string &where) {
   list->items.clear();
   while (dirent *e = readdir(d)) {
     std::string n = e->d_name;
-    if (n == "." || n == "..") continue;
+    if (n[0] == '.') continue; // hidden files, "." and ".."
     struct stat st, l;
     if (lstat(full(n).c_str(), &l)) continue;
     if (stat(full(n).c_str(), &st)) st = l;

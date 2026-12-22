@@ -131,9 +131,38 @@ self.onmessage = ({ data: d }) => {
   if (!vm || stopped) return;
   switch (d.t) {
     case 'uart': vm.uartIn(d.text); break;
-    case 'key': vm.x.input_key(d.code, d.down ? 1 : 0); break;
-    case 'move': vm.x.input_move(d.x, d.y); break;
-    case 'wheel': vm.x.input_wheel(d.dx, d.dy); break;
+    default: queueInput(d); return;
   }
   soon();
 };
+
+// The guest kernel keeps only about 30 key events per reader and drops the
+// rest, so bursts are spread out instead of being delivered all at once.
+const INPUT_MS = 8;
+let input = [], lastInput = 0, inputTimer = 0;
+
+function queueInput(d) {
+  const last = input.at(-1);
+  if (d.t === 'move' && last?.t === 'move') input[input.length - 1] = d; // only the latest counts
+  else input.push(d);
+  if (!inputTimer) feedInput();
+}
+
+function feedInput() {
+  inputTimer = 0;
+  if (stopped) return;
+  const wait = lastInput + INPUT_MS - performance.now();
+  if (wait <= 0) {
+    // a movement travels together with the click that follows it
+    let d;
+    do {
+      d = input.shift();
+      if (d.t === 'move') vm.x.input_move(d.x, d.y);
+      else if (d.t === 'key') vm.x.input_key(d.code, d.down ? 1 : 0);
+      else if (d.t === 'wheel') vm.x.input_wheel(d.dx, d.dy);
+    } while (d.t === 'move' && input.length);
+    lastInput = performance.now();
+    soon();
+  }
+  if (input.length) inputTimer = setTimeout(feedInput, Math.max(1, wait > 0 ? wait : INPUT_MS));
+}

@@ -128,6 +128,6 @@ PC와 달리 RISC-V 보드에는 장치 목록을 물어볼 표준 방법이 없
 | 바탕화면, 파일 관리자, 편집기 | 이 저장소의 `rvdesk`, `rvfiles`, `rvedit` | FLTK로 작성 |
 | 그 밖의 앱 | xterm, dillo, xcalc, xclock | 터미널, 웹 문서 보기, 계산기, 시계 |
 
-프로그램은 일반 사용자 `user`로 돈다. 전원 메뉴만 관리자 권한이 필요하므로, 관리자 쪽 스크립트가 `/run/power`라는 통로(FIFO)에서 `reboot`과 `poweroff` 두 단어만 받아들인다.
+프로그램은 일반 사용자 `user`로 돈다. 전원 메뉴만 관리자 권한이 필요하므로, 관리자 쪽 스크립트가 `/run/session`이라는 통로(FIFO)에서 `ready`(준비 끝), `reboot`, `poweroff` 세 단어만 받아들인다.
 
 → `buildroot/board/overlay-desktop`, `buildroot/package/rvweb-apps`

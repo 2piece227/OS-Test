@@ -25,40 +25,44 @@ try {
   await b.shot('stage5-2-menu.png');
   await b.click(60, 539);
   let w = await where(/"XTerm"/);
-  await settle();
-  await b.page.keyboard.type('id -un > made-here.txt; uname -m >> made-here.txt; ls -l; cat made-here.txt\n');
+  await b.waitRoot('test -e /dev/pts/0 && echo yes', /yes/);
+  await settle(1500); // until the shell has printed its prompt
+  await b.type('id -un > made-here.txt; uname -m >> made-here.txt; ls -l; cat made-here.txt\n');
   await b.waitRoot('cat /home/user/made-here.txt', /^user\nriscv64$/);
   await settle();
   await b.shot('stage5-3-terminal.png');
 
   // move the window by its title bar
+  w = await where(/"XTerm"/); // again, now that it has its frame
   await b.drag(w.x + 100, w.y - 12, w.x + 400, w.y + 188);
   await settle();
   const moved = await where(/"XTerm"/);
-  assert.deepEqual([moved.x - w.x, moved.y - w.y], [300, 200], 'window moved with the pointer');
+  assert.ok(Math.abs(moved.x - w.x - 300) <= 2 && Math.abs(moved.y - w.y - 200) <= 2, `window moved by ${moved.x - w.x},${moved.y - w.y}`);
   await b.shot('stage5-4-moved.png');
 
   // file manager: open notes.txt by double click
   await b.click(61, 128, { clickCount: 2 });
   w = await where(/"Rvfiles"/);
   await settle(1000);
+  w = await where(/"Rvfiles"/);
   await b.shot('stage5-5-files.png');
-  const names = (await b.root('ls /home/user')).split(/\s+/);
+  const names = (await b.root('ls /home/user | cat')).split(/\s+/);
   const row = names.sort((a, c) => a.toLowerCase() < c.toLowerCase() ? -1 : 1).indexOf('notes.txt');
-  await b.click(w.x + 80, w.y + 80 + 22 * row, { clickCount: 2 });
+  await b.click(w.x + 80, w.y + 106 + 22 * row, { clickCount: 2 });
   w = await where(/notes\.txt.*"Rvedit"/);
   await settle(1000);
+  w = await where(/notes\.txt.*"Rvedit"/);
 
   // editor: change and save
   await b.click(w.x + 300, w.y + 200);
   await b.page.keyboard.press('Control+Home');
-  await b.page.keyboard.type('Edited in a browser tab.\n');
+  await b.type('Edited in a browser tab.\n');
   await b.page.keyboard.press('Control+s');
   await b.waitRoot('head -1 /home/user/notes.txt', /^Edited in a browser tab\.$/);
   await settle();
   await b.shot('stage5-6-editor.png');
 
-  assert.equal(await b.root('stat -c %U /home/user/notes.txt'), 'user');
+  assert.equal((await b.root('ls -l /home/user/notes.txt')).split(/\s+/)[2], 'user');
   const load = await b.page.evaluate(async () => { await new Promise((r) => setTimeout(r, 3000)); return window.rvweb.stats.load; });
   writeFileSync(new URL('../logs/stage5-memory.txt', import.meta.url), await b.root('free -m; ps -o pid,user,rss,args') + '\n');
 

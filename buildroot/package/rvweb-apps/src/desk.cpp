@@ -187,8 +187,8 @@ public:
     if (announced) return;
     announced = true;
     XSync(fl_display, False);
-    if (FILE *f = fopen("/dev/ttyS0", "w")) {
-      fputs("rvweb: desktop ready\r\n", f);
+    if (FILE *f = fopen("/run/session", "w")) {
+      fputs("ready\n", f);
       fclose(f);
     }
   }

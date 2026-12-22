@@ -2,3 +2,4 @@
 /core/target/
 node_modules/
 *.o
+/logs/failure.png

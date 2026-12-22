@@ -5,9 +5,9 @@
 | 1. CPU 코어 | 통과 | [logs/stage1-riscv-tests.log](logs/stage1-riscv-tests.log), [logs/stage1-fpu.log](logs/stage1-fpu.log) |
 | 2. MMU, 타이머, 인터럽트, UART | 통과 | [riscv-tests](logs/stage2-riscv-tests.log), [장치](logs/stage2-bare.log), [OpenSBI](logs/stage2-opensbi.log) |
 | 3. 리눅스 부팅, 터미널 | 통과 | [Node 부팅 로그](logs/stage3-node-boot.log), [브라우저 시리얼 로그](logs/stage3-browser-serial.log), [스크린샷](logs/stage3-browser.png) |
-| 4. virtio 장치 | 진행 중 | |
-| 5. 데스크톱 | 대기 | |
-| 6. 측정과 최적화 | 대기 | |
+| 4. virtio 장치 | 통과 | [Node 로그](logs/stage4-node.log), [브라우저 시리얼 로그](logs/stage4-browser-serial.log) |
+| 5. 데스크톱 | 통과 | [시리얼 로그](logs/stage5-browser-serial.log), 스크린샷 `logs/stage5-1`~`5-8` |
+| 6. 측정과 최적화 | 진행 중 | |
 
 ## 1단계: CPU 코어 (2026-12-22)
 
@@ -35,3 +35,22 @@
 - 실행: `scripts/build-images.sh base && node scripts/pack-images.mjs base`, `node tests/boot-shell.mjs`, `node tests/browser-shell.mjs`
 - 직접 써 보기: `node node/serve.mjs` 후 브라우저로 접속, 또는 `node node/boot.mjs shell`(종료는 Ctrl-A x).
 - 한계: 한글 입력(IME)은 자동 테스트하지 않았다. 브라우저는 Chromium만 확인했다.
+
+## 4단계: virtio 장치 (2026-12-22)
+
+- 디스크: ext4 루트를 virtio 디스크에서 부팅. 20MB 난수 파일을 쓰고 캐시를 비운 뒤 다시 읽어 체크섬 일치.
+- 입력: 브라우저의 키보드, 마우스 이동, 버튼, 휠이 게스트 `/dev/input/event*`에 같은 값으로 도착.
+- 화면: 게스트가 무작위 픽셀 786,432개를 쓰고, 브라우저 캔버스와 한 픽셀씩 비교해 차이 0개.
+- 고친 버그: 키를 아주 빠르게 연달아 누르면 게스트 커널의 입력 버퍼가 넘쳐 글자가 사라졌다. 입력을 8ms 간격으로 나눠 넣는다.
+- 알아낸 것: Linux 6.18은 `/dev/fb0`에 정확히 한 줄(4096바이트)씩 쓰면 화면을 갱신하지 않는다. QEMU에서도 똑같이 재현되므로 에뮬레이터 버그가 아니다. 데스크톱(X 서버)은 이 경로를 쓰지 않는다.
+- 실행: `node tests/devices.mjs`, `node tests/browser-devices.mjs`
+
+## 5단계: 데스크톱 (2026-12-22)
+
+- Xorg, Fluxbox, 자체 제작 바탕화면·파일 관리자·편집기, xterm, Dillo, 계산기, 시계.
+- Chromium 자동 테스트: 자동으로 뜬 데스크톱에서 메뉴 열기 → 터미널에서 명령 실행 → 창 끌어 옮기기 → 파일 관리자에서 더블클릭 → 편집 후 Ctrl+S → 메뉴로 종료. 결과는 화면이 아니라 시리얼 콘솔에서 따로 확인한다.
+- 나머지 앱 실행, 창 닫기, 메뉴의 재시작도 통과.
+- 메모리: 창 3개를 연 상태에서 36MB 사용(전체 246MB).
+- 최적화 전 데스크톱까지 14.5초. 6단계에서 줄인다.
+- 실행: `scripts/desktop.sh`(빌드), `node tests/browser-desktop.mjs`, `node tests/browser-apps.mjs`
+- 한계: 네트워크와 소리 없음. 게스트에 한글 글꼴과 한글 입력기 없음. 저장한 파일은 페이지를 새로 고치면 사라진다.

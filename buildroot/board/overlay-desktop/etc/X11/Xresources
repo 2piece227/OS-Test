@@ -8,8 +8,10 @@ XTerm*saveLines: 2000
 XTerm*internalBorder: 6
 XTerm*geometry: 84x26
 XTerm*termName: xterm
-XTerm*locale: true
 XTerm*VT100.translations: #override \
 	Ctrl Shift <Key>C: copy-selection(CLIPBOARD) \n\
 	Ctrl Shift <Key>V: insert-selection(CLIPBOARD)
 XCalc*Background: #e6e8eb
+! UTF-8 directly, without the luit converter
+XTerm*locale: false
+XTerm*VT100.utf8: 2

@@ -1,2 +1,2 @@
 #!/bin/sh
-echo "$1" > /run/power
+echo "$1" > /run/session

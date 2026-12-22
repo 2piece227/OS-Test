@@ -89,4 +89,4 @@ menu.hilite.textColor: #ffffff
 menu.bullet: Triangle
 menu.bullet.position: Right
 
-background: none
+background: unset

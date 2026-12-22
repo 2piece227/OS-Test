@@ -1,10 +1,13 @@
 #!/bin/sh
-# Runs as root inside xinit. Accepts power requests from the menu, then hands
+# Runs as root inside xinit. Accepts requests from the desktop (ready, reboot, poweroff), then hands
 # over to the unprivileged user.
-rm -f /run/power
-mkfifo -m 622 /run/power
+rm -f /run/session
+mkfifo -m 622 /run/session
 (while :; do
-	read -r what < /run/power
-	case $what in reboot|poweroff) $what ;; esac
+	read -r what < /run/session
+	case $what in
+		ready) echo "rvweb: desktop ready" > /dev/ttyS0 ;;
+		reboot|poweroff) $what ;;
+	esac
 done) &
 exec su - user -c "DISPLAY=$DISPLAY exec /usr/share/rvweb/session"

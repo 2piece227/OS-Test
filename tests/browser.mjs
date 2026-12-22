@@ -32,7 +32,14 @@ export async function openPage(query, { width = 1280, height = 900, scale = 1 } 
   api.move = async (x, y, steps = 1) => page.mouse.move(...await at(x, y), { steps });
   api.click = async (x, y, opt = {}) => { await api.move(x, y); await page.mouse.click(...await at(x, y), { delay: 40, ...opt }); };
   api.drag = async (x0, y0, x1, y1) => {
-    await api.move(x0, y0); await page.mouse.down(); await api.move(x1, y1, 12); await page.mouse.up();
+    await api.move(x0, y0); await page.mouse.down();
+    await api.move(x0 + 1, y0); // the window manager starts dragging at the first movement
+    await page.waitForTimeout(150);
+    for (let i = 1; i <= 20; i++) {
+      await api.move(x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20);
+      await page.waitForTimeout(15);
+    }
+    await page.mouse.up();
   };
   api.canvas = () => page.evaluate(() => {
     const shown = window.rvweb.canvas;
@@ -41,6 +48,15 @@ export async function openPage(query, { width = 1280, height = 900, scale = 1 } 
     c.getContext('2d').drawImage(shown, 0, 0);
     return Array.from(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer), (v) => v & 0xffffff);
   });
+  /** Types with a real Shift key; Playwright's own type() leaves it out. */
+  api.type = async (text) => {
+    for (const ch of text) {
+      const shift = /[A-Z~!@#$%^&*()_+{}|:"<>?]/.test(ch);
+      if (shift) await page.keyboard.down('Shift');
+      await page.keyboard.press(ch === '\n' ? 'Enter' : ch === ' ' ? 'Space' : ch);
+      if (shift) await page.keyboard.up('Shift');
+    }
+  };
   // --- commands on the serial console, independent of what the screen shows
   let n = 0;
   api.root = async (line, timeout = 60000) => {
