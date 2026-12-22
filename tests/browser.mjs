@@ -5,10 +5,10 @@ import { serve } from '../node/serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-export async function openPage(query, { width = 1280, height = 900, scale = 1, hook = null } = {}) {
+export async function openPage(query, { width = 1280, height = 900, scale = 1, hook = null, touch = false } = {}) {
   const server = await serve(0, hook);
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: touch });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -31,6 +31,7 @@ export async function openPage(query, { width = 1280, height = 900, scale = 1, h
   };
   api.move = async (x, y, steps = 1) => page.mouse.move(...await at(x, y), { steps });
   api.click = async (x, y, opt = {}) => { await api.move(x, y); await page.mouse.click(...await at(x, y), { delay: 40, ...opt }); };
+  api.tap = async (x, y) => page.touchscreen.tap(...await at(x, y));
   api.drag = async (x0, y0, x1, y1) => {
     await api.move(x0, y0); await page.mouse.down();
     await api.move(x0 + 1, y0); // the window manager starts dragging at the first movement

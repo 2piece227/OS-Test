@@ -90,7 +90,10 @@ constexpr int CELL_W = 92, CELL_H = 88, LEFT = 16, TOP = 16;
 
 class Desk : public Fl_Double_Window {
   Fl_Offscreen paper = 0;
-  int selected = -1;
+  int selected = -1; // icon under the mouse
+  int pressed = -1;
+  int opened = -1;
+  bool busy = false;
   bool announced = false;
 
   // Vertical gradient with a few ridges in front.
@@ -144,21 +147,53 @@ class Desk : public Fl_Double_Window {
     return i < int(programs.size()) && (y - TOP) % CELL_H < 70 ? i : -1;
   }
 
+  void hover(int i) {
+    if (i == selected) return;
+    selected = i;
+    show_cursor();
+    redraw();
+  }
+  void show_cursor() {
+    cursor(busy ? FL_CURSOR_WAIT : selected >= 0 ? FL_CURSOR_HAND : FL_CURSOR_DEFAULT);
+  }
+  static void idle_again(void *d) {
+    auto *self = static_cast<Desk *>(d);
+    self->busy = false;
+    self->show_cursor();
+  }
+
+  // One click opens a program. While it loads the cursor shows that the click
+  // was seen, and the second half of a double click must not start it again.
+  void open(int i) {
+    if (busy && i == opened) return;
+    launch(programs[i].cmd);
+    opened = i;
+    busy = true;
+    show_cursor();
+    Fl::remove_timeout(idle_again, this);
+    Fl::add_timeout(1.0, idle_again, this);
+  }
+
   int handle(int e) override {
-    if (e == FL_PUSH) {
-      if (Fl::event_button() == FL_RIGHT_MOUSE) {
-        launch({"fluxbox-remote", "rootmenu"});
-        return 1;
-      }
-      int i = hit(Fl::event_x(), Fl::event_y());
-      if (i != selected) {
-        selected = i;
-        redraw();
-      }
-      if (i >= 0 && Fl::event_button() == FL_LEFT_MOUSE && Fl::event_clicks() == 1) {
-        launch(programs[i].cmd);
-        Fl::event_clicks(0);
-      }
+    int i = hit(Fl::event_x(), Fl::event_y());
+    switch (e) {
+    case FL_ENTER:
+    case FL_MOVE:
+      hover(i);
+      return 1;
+    case FL_LEAVE:
+      hover(-1);
+      return 1;
+    case FL_PUSH:
+      hover(i);
+      pressed = Fl::event_button() == FL_LEFT_MOUSE ? i : -1;
+      if (Fl::event_button() == FL_RIGHT_MOUSE) launch({"fluxbox-remote", "rootmenu"});
+      return 1;
+    case FL_DRAG:
+      return 1;
+    case FL_RELEASE:
+      if (pressed >= 0 && i == pressed) open(i);
+      pressed = -1;
       return 1;
     }
     return Fl_Double_Window::handle(e);

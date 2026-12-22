@@ -2,7 +2,8 @@
 // chunks that every boot reads, in the order in which it reads them.
 self.onmessage = async ({ data: { url, chunk, count } }) => {
   try {
-    const r = await fetch(url);
+    // images change together: always ask whether the cached copy is current
+    const r = await fetch(url, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
     const reader = r.body.pipeThrough(new DecompressionStream('gzip')).getReader();
     let buf = new Uint8Array(chunk), n = 0, sent = 0;

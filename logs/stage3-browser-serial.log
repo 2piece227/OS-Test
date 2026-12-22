@@ -98,54 +98,54 @@ Boot HART MEDELEG           : 0x000000000000b109
 [    0.000000] clocksource: riscv_clocksource: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
 [    0.000000] sched_clock: 64 bits at 10MHz, resolution 100ns, wraps every 4398046511100ns
 [    0.000100] riscv-timer: Timer interrupt in S-mode is available via sstc extension
-[    0.000500] Console: colour dummy device 80x25
+[    0.000600] Console: colour dummy device 80x25
 [    0.000700] Calibrating delay loop (skipped), value calculated using timer frequency.. 20.00 BogoMIPS (lpj=100000)
-[    0.000700] pid_max: default: 32768 minimum: 301
+[    0.000800] pid_max: default: 32768 minimum: 301
 [    0.001200] Mount-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
-[    0.001300] Mountpoint-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
-[    0.005500] ASID allocator using 16 bits (65536 entries)
-[    0.006300] Memory: 119244K/131072K available (3544K kernel code, 460K rwdata, 929K rodata, 193K init, 189K bss, 10908K reserved, 0K cma-reserved)
-[    0.007400] devtmpfs: initialized
-[    0.011400] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
-[    0.011500] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
-[    0.014700] NET: Registered PF_NETLINK/PF_ROUTE protocol family
-[    0.026900] clocksource: Switched to clocksource riscv_clocksource
-[    0.055300] NET: Registered PF_INET protocol family
-[    0.056100] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
-[    0.058600] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 4096 bytes, linear)
-[    0.058700] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
-[    0.058800] TCP established hash table entries: 1024 (order: 1, 8192 bytes, linear)
-[    0.058900] TCP bind hash table entries: 1024 (order: 2, 16384 bytes, linear)
-[    0.059000] TCP: Hash tables configured (established 1024 bind 1024)
-[    0.059200] UDP hash table entries: 256 (order: 2, 16384 bytes, linear)
-[    0.059200] UDP-Lite hash table entries: 256 (order: 2, 16384 bytes, linear)
-[    0.059800] NET: Registered PF_UNIX/PF_LOCAL protocol family
-[    0.062200] Unpacking initramfs...
-[    0.068500] workingset: timestamp_bits=62 max_order=15 bucket_order=0
-[    0.069800] io scheduler mq-deadline registered
-[    0.069800] io scheduler kyber registered
-[    0.070800] riscv-plic: plic@c000000: mapped 31 interrupts with 1 handlers for 2 contexts.
-[    0.075800] input: rvweb keyboard as /devices/platform/soc/10003000.virtio_mmio/virtio1/input/input0
-[    0.076800] input: rvweb tablet as /devices/platform/soc/10004000.virtio_mmio/virtio2/input/input1
-[    0.089600] Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
-[    0.092200] printk: legacy console [ttyS0] disabled
-[    0.093100] 10000000.serial: ttyS0 at MMIO 0x10000000 (irq = 6, base_baud = 230400) is a 16550A
-[    0.093300] printk: legacy console [ttyS0] enabled
-[    0.109200] [drm] features: -virgl -edid -resource_blob -host_visible
+[    0.001200] Mountpoint-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.005300] ASID allocator using 16 bits (65536 entries)
+[    0.006000] Memory: 119244K/131072K available (3544K kernel code, 460K rwdata, 929K rodata, 193K init, 189K bss, 10908K reserved, 0K cma-reserved)
+[    0.007000] devtmpfs: initialized
+[    0.010700] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.010700] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.013600] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.025000] clocksource: Switched to clocksource riscv_clocksource
+[    0.051400] NET: Registered PF_INET protocol family
+[    0.052100] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.054400] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.054500] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.054500] TCP established hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.054700] TCP bind hash table entries: 1024 (order: 2, 16384 bytes, linear)
+[    0.054800] TCP: Hash tables configured (established 1024 bind 1024)
+[    0.054900] UDP hash table entries: 256 (order: 2, 16384 bytes, linear)
+[    0.055000] UDP-Lite hash table entries: 256 (order: 2, 16384 bytes, linear)
+[    0.055500] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.057700] Unpacking initramfs...
+[    0.066100] workingset: timestamp_bits=62 max_order=15 bucket_order=0
+[    0.067300] io scheduler mq-deadline registered
+[    0.067300] io scheduler kyber registered
+[    0.068200] riscv-plic: plic@c000000: mapped 31 interrupts with 1 handlers for 2 contexts.
+[    0.073000] input: rvweb keyboard as /devices/platform/soc/10003000.virtio_mmio/virtio1/input/input0
+[    0.073900] input: rvweb tablet as /devices/platform/soc/10004000.virtio_mmio/virtio2/input/input1
+[    0.085700] Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
+[    0.088000] printk: legacy console [ttyS0] disabled
+[    0.088900] 10000000.serial: ttyS0 at MMIO 0x10000000 (irq = 6, base_baud = 230400) is a 16550A
+[    0.089000] printk: legacy console [ttyS0] enabled
+[    0.109300] [drm] features: -virgl -edid -resource_blob -host_visible
 [    0.109300] [drm] features: -context_init
 [    0.109700] [drm] number of scanouts: 1
 [    0.109800] [drm] number of cap sets: 0
-[    0.111100] random: crng init done
-[    0.118500] [drm] Initialized virtio_gpu 0.1.0 for 10002000.virtio_mmio on minor 0
-[    0.156300] Console: switching to colour frame buffer device 128x48
-[    0.209700] virtio-mmio 10002000.virtio_mmio: [drm] fb0: virtio_gpudrmfb frame buffer device
-[    0.212000] goldfish_rtc 101000.rtc: registered as rtc0
-[    0.212200] goldfish_rtc 101000.rtc: setting system clock to 2026-12-22T03:03:21 UTC (1797908601)
-[    0.257500] clk: Disabling unused clocks
-[    0.759200] Freeing initrd memory: 2884K
-[    0.760400] Freeing unused kernel image (initmem) memory: 188K
-[    0.760500] Kernel memory protection not selected by kernel config.
-[    0.760600] Run /init as init process
+[    0.111000] random: crng init done
+[    0.112300] [drm] Initialized virtio_gpu 0.1.0 for 10002000.virtio_mmio on minor 0
+[    0.153900] Console: switching to colour frame buffer device 128x48
+[    0.186900] virtio-mmio 10002000.virtio_mmio: [drm] fb0: virtio_gpudrmfb frame buffer device
+[    0.198400] goldfish_rtc 101000.rtc: registered as rtc0
+[    0.198500] goldfish_rtc 101000.rtc: setting system clock to 2026-12-22T03:45:33 UTC (1797911133)
+[    0.255700] clk: Disabling unused clocks
+[    0.838400] Freeing initrd memory: 2884K
+[    0.839800] Freeing unused kernel image (initmem) memory: 188K
+[    0.840000] Kernel memory protection not selected by kernel config.
+[    0.840100] Run /init as init process
 Saving 256 bits of creditable seed for next boot
 Starting syslogd: OK
 Starting klogd: OK
@@ -188,5 +188,5 @@ The system is going down NOW!
 Sent SIGTERM to all processes
 Sent SIGKILL to all processes
 Requesting system poweroff
-[    6.997600] Console: switching to colour dummy device 80x25
-[    6.999600] reboot: Power down
+[    7.305700] Console: switching to colour dummy device 80x25
+[    7.308100] reboot: Power down

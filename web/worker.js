@@ -79,12 +79,12 @@ function output() {
 async function start({ profile, canvas, args }) {
   ctx = canvas?.getContext('2d', { alpha: false }) ?? null;
   const get = async (f) => {
-    const r = await fetch(new URL('images/' + f, import.meta.url));
+    const r = await fetch(new URL('images/' + f, import.meta.url), { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
   };
   const [module, manifest] = await Promise.all([
-    WebAssembly.compileStreaming(fetch(new URL('emulator.wasm', import.meta.url))),
+    WebAssembly.compileStreaming(fetch(new URL('emulator.wasm', import.meta.url), { cache: 'no-cache' })),
     get('manifest.json').then((b) => JSON.parse(new TextDecoder().decode(b))),
   ]);
   let got = 0;

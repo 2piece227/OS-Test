@@ -254,7 +254,7 @@ $('full').onclick = () => {
 };
 
 try {
-  const r = await fetch('images/manifest.json');
+  const r = await fetch('images/manifest.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(`images/manifest.json: HTTP ${r.status}`);
   const manifest = await r.json();
   for (const [id, p] of Object.entries(manifest.profiles)) $('profile').add(new Option(p.title, id));

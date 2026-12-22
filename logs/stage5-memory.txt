@@ -1,8 +1,8 @@
 total        used        free      shared  buff/cache   available
-Mem:            246          27         191           6          29         207
+Mem:            246          27         191           6          29         208
 Swap:             0           0           0
 PID   USER     RSS  COMMAND
-    1 root     1872 init
+    1 root     1964 init
     2 root        0 [kthreadd]
     3 root        0 [pool_workqueue_]
     4 root        0 [kworker/R-slub_]
@@ -22,19 +22,19 @@ PID   USER     RSS  COMMAND
    18 root        0 [hwrng]
    19 root        0 [kworker/R-ext4-]
    20 root        0 [kworker/0:1H-kb]
-   30 root     2468 xinit /usr/sbin/desktop-session -- /usr/bin/X :0 vt1 -ac -n
-   31 root     1996 -sh
+   30 root     2460 xinit /usr/sbin/desktop-session -- /usr/bin/X :0 vt1 -ac -n
+   31 root     2096 -sh
    35 root      18m /usr/bin/X :0 vt1 -ac -nolisten tcp -keeptty
-   39 user     1908 {session} /bin/sh /usr/share/rvweb/session
-   42 root     1252 {desktop-session} /bin/sh /usr/sbin/desktop-session
-   46 user     9420 fluxbox -rc /etc/fluxbox/init
-   47 user     8252 rvdesk
-   55 root     1976 /sbin/syslogd -n
-   59 root     1916 /sbin/klogd -n
-   81 root     1916 /usr/sbin/crond -f
-   83 user     9124 xterm
-   85 user     1856 sh
+   39 user     1996 {session} /bin/sh /usr/share/rvweb/session
+   42 root     1248 {desktop-session} /bin/sh /usr/sbin/desktop-session
+   46 user     9424 fluxbox -rc /etc/fluxbox/init
+   47 user     8260 rvdesk
+   55 root     1952 /sbin/syslogd -n
+   59 root     1896 /sbin/klogd -n
+   81 root     2044 /usr/sbin/crond -f
+   83 user     9140 xterm
+   85 user     1832 sh
    87 root        0 [kworker/u4:2-ev]
-   99 user     8112 rvfiles
-  105 user     8648 rvedit /home/user/notes.txt
-  115 root     2188 ps -o pid,user,rss,args
+   99 user     8276 rvfiles
+  105 user     8656 rvedit /home/user/notes.txt
+  115 root     2176 ps -o pid,user,rss,args
