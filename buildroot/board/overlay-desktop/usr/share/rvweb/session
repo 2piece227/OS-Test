@@ -1,5 +1,7 @@
 #!/bin/sh
 cd "$HOME"
+# Without this directory Fluxbox tries to replace its files with defaults.
+mkdir -p .fluxbox
 xrdb -nocpp -load /etc/X11/Xresources
 fluxbox -rc /etc/fluxbox/init &
 wm=$!

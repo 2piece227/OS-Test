@@ -78,7 +78,7 @@ void draw_web(int x, int y) {
   fl_xyline(x + 9, y + 33, x + 39);
 }
 
-const std::vector<Icon> icons = {
+const std::vector<Icon> programs = {
     {"Terminal", {"xterm"}, draw_terminal},
     {"Files", {"rvfiles"}, draw_files},
     {"Editor", {"rvedit"}, draw_edit},
@@ -120,28 +120,28 @@ class Desk : public Fl_Double_Window {
   void draw() override {
     if (!paper) paint();
     fl_copy_offscreen(0, 0, w(), h(), paper, 0, 0);
-    for (size_t i = 0; i < icons.size(); i++) {
+    for (size_t i = 0; i < programs.size(); i++) {
       int x = LEFT, y = TOP + int(i) * CELL_H;
-      icons[i].draw(x + (CELL_W - 48) / 2, y);
+      programs[i].draw(x + (CELL_W - 48) / 2, y);
       fl_font(FL_HELVETICA, 13);
-      int tw = int(fl_width(icons[i].label));
+      int tw = int(fl_width(programs[i].label));
       int tx = x + (CELL_W - tw) / 2, ty = y + 62;
       if (int(i) == selected) {
         fl_color(FL_SELECTION_COLOR);
         fl_rectf(tx - 5, ty - 13, tw + 10, 18);
       } else {
         fl_color(fl_rgb_color(20, 26, 36));
-        fl_draw(icons[i].label, tx + 1, ty + 1);
+        fl_draw(programs[i].label, tx + 1, ty + 1);
       }
       fl_color(FL_WHITE);
-      fl_draw(icons[i].label, tx, ty);
+      fl_draw(programs[i].label, tx, ty);
     }
   }
 
   static int hit(int x, int y) {
     if (x < LEFT || x >= LEFT + CELL_W || y < TOP) return -1;
     int i = (y - TOP) / CELL_H;
-    return i < int(icons.size()) && (y - TOP) % CELL_H < 70 ? i : -1;
+    return i < int(programs.size()) && (y - TOP) % CELL_H < 70 ? i : -1;
   }
 
   int handle(int e) override {
@@ -156,7 +156,7 @@ class Desk : public Fl_Double_Window {
         redraw();
       }
       if (i >= 0 && Fl::event_button() == FL_LEFT_MOUSE && Fl::event_clicks() == 1) {
-        launch(icons[i].cmd);
+        launch(programs[i].cmd);
         Fl::event_clicks(0);
       }
       return 1;

@@ -22,7 +22,7 @@ const term = new TerminalView($('terminal'), (text) => post({ t: 'uart', text })
 const post = (m) => worker?.postMessage(m);
 
 // Kept on window so that tests and curious people can look inside.
-const api = { term, steps: {}, stats: null, state: 'off', serial: '', get canvas() { return canvas; } };
+const api = { term, steps: {}, stats: null, state: 'off', serial: '', get canvas() { return canvas; }, post };
 window.rvweb = api;
 
 function setState(state, text) {
